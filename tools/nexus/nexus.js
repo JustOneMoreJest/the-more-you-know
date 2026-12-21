@@ -1,27 +1,48 @@
 // Nexus interface shell: layout and controls only. No networking, no remote input.
-// The controls change the preview surface so the layout and touch targets can be reviewed.
+// The surface stands in for a remote desktop of REMOTE_W x REMOTE_H pixels.
 (function () {
   const $ = id => document.getElementById(id);
+  const stage = $('stage');
+  const sizer = $('sizer');
   const surface = $('surface');
   const toolbar = $('toolbar');
-  let zoom = 1;
-  const MIN = 0.5, MAX = 4, STEP = 0.25;
+  const REMOTE_W = 1920, REMOTE_H = 1080;
+  const MAX_ZOOM = 4, STEP = 1.25;
+  let zoom = 1; // multiple of the "fit" size; 1 means the whole desktop is visible
 
   function setPressed(btn, on) { btn.setAttribute('aria-pressed', String(on)); }
 
-  function applyZoom() {
-    const fit = surface.classList.contains('fit');
-    surface.style.transform = fit ? '' : `scale(${zoom})`;
-    setPressed($('btn-fit'), fit);
+  function layout() {
+    const fitScale = Math.min(stage.clientWidth / REMOTE_W, stage.clientHeight / REMOTE_H);
+    const scale = fitScale * zoom;
+    surface.style.width = REMOTE_W + 'px';
+    surface.style.height = REMOTE_H + 'px';
+    surface.style.transform = `scale(${scale})`;
+    sizer.style.width = Math.max(REMOTE_W * scale, stage.clientWidth) + 'px';
+    sizer.style.height = Math.max(REMOTE_H * scale, stage.clientHeight) + 'px';
+    surface.style.left = Math.max(0, (stage.clientWidth - REMOTE_W * scale) / 2) + 'px';
+    surface.style.top = Math.max(0, (stage.clientHeight - REMOTE_H * scale) / 2) + 'px';
+    const isFit = zoom === 1;
+    setPressed($('btn-fit'), isFit);
+    $('zoom-label').textContent = isFit ? 'Fit' : Math.round(zoom * 100) + '%';
+    $('btn-zoom-out').disabled = zoom <= 1;
+    $('btn-zoom-in').disabled = zoom >= MAX_ZOOM;
   }
 
-  $('btn-fit').onclick = () => {
-    surface.classList.add('fit');
-    zoom = 1;
-    applyZoom();
-  };
-  $('btn-zoom-in').onclick = () => { surface.classList.remove('fit'); zoom = Math.min(MAX, zoom + STEP); applyZoom(); };
-  $('btn-zoom-out').onclick = () => { surface.classList.remove('fit'); zoom = Math.max(MIN, zoom - STEP); applyZoom(); };
+  function setZoom(z) {
+    // Zoom around the middle of what is currently on screen.
+    const oldScale = zoom;
+    const cx = (stage.scrollLeft + stage.clientWidth / 2) / oldScale;
+    const cy = (stage.scrollTop + stage.clientHeight / 2) / oldScale;
+    zoom = Math.min(MAX_ZOOM, Math.max(1, z));
+    layout();
+    stage.scrollLeft = cx * zoom - stage.clientWidth / 2;
+    stage.scrollTop = cy * zoom - stage.clientHeight / 2;
+  }
+
+  $('btn-fit').onclick = () => { setZoom(1); stage.scrollTo(0, 0); };
+  $('btn-zoom-in').onclick = () => setZoom(zoom * STEP);
+  $('btn-zoom-out').onclick = () => setZoom(zoom / STEP);
 
   $('btn-scroll').onclick = e => {
     const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
@@ -42,4 +63,7 @@
     e.currentTarget.setAttribute('aria-expanded', String(!collapsed));
     e.currentTarget.textContent = collapsed ? 'Show controls' : 'Hide controls';
   };
+
+  new ResizeObserver(layout).observe(stage);
+  layout();
 })();
