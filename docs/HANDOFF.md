@@ -19,11 +19,33 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **not started**
+Status: **ready for Codex** (branch `capture-spike`)
 
-Next: screen-capture spike. A separate temporary program sends real desktop frames (JPEG over the existing
-WSS connection) to `tools/nexus/spike.html`, to measure fps, frame size and latency.
-Copilot will fill in the steps here before asking Codex to run anything.
+Goal: measure real desktop capture over the already-proven WSS path. View-only: no input is accepted.
+Program: `companion/capture-spike` (net8.0-windows, GDI `CopyFromScreen` + JPEG; uses `System.Drawing.Common`).
+Page: `tools/nexus/spike.html` (now shows KB/frame and decodes JPEG).
+Copilot only built this on Linux (build exit 0). It has **never run on Windows**, so expect possible bugs.
+
+Steps for Codex (no admin needed):
+1. `git fetch origin && git checkout capture-spike && git pull`
+2. `cd companion/capture-spike && dotnet build`. Report the result and any errors.
+3. Reuse the cert in `$HOME\nexus-spike` (renew with `tailscale cert` if expired). Run:
+   `dotnet run -- --cert $HOME\nexus-spike\pc.crt --key $HOME\nexus-spike\pc.key --bind <tailscale-ip> --port 8443`
+   (defaults: max-width 1280, quality 60, 10 fps). Show the owner the session token. Stop the older spike first if it is running.
+4. Self-test before the phone: confirm the server prints the listening line and that it exits cleanly on Ctrl+C.
+5. **Page hosting:** the updated `spike.html` is only on Pages after the owner merges this branch into `main`.
+   Ask the owner to approve that merge (it is a test page and a test program only), or the old page will show a broken image for JPEG.
+6. Owner tests on iPhone (Tailscale on): open the spike page, connect, tap "Start image stream".
+   Try Wi-Fi and mobile data. Record fps, KB/frame, how it looks (readable text?), and visible lag.
+7. Also try these runs and record the server console lines (`avg capture+encode`, `avg size`, `send rate`) for each:
+   - `--max-width 1280 --quality 60 --fps 10` (default)
+   - `--max-width 960 --quality 50 --fps 15`
+   - `--max-width 1920 --quality 70 --fps 10`
+8. Note: the mouse cursor is **not** captured by this method. Note CPU usage in Task Manager while streaming.
+9. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to `capture-spike`, and push. Do not merge.
+
+Known limits of this spike: GDI capture misses the cursor and some protected or hardware-overlay video.
+It cannot see UAC prompts or the lock screen, since the program is unelevated. This is expected.
 
 ## Results from Codex
 _(empty)_
