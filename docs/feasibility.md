@@ -86,6 +86,38 @@ after Ctrl+C; CPU use during sustained streaming.
 
 Next candidates: H.264 over WebSocket with WebCodecs, and WebRTC with a permissively licensed library.
 
+## H.264 over WebSocket + WebCodecs (`companion/h264-spike`)
+
+ffmpeg (`gdigrab` capture, `libx264`) encodes H.264; the companion forwards access units over WSS; iPhone Safari
+decodes with WebCodecs `VideoDecoder`. Run by Codex on the owner's Windows PC and iPhone; figures are
+owner/Codex-reported (details in `docs/HANDOFF.md`). View-only and temporary.
+
+| Encoder / width / target kbps | Network | Safari fps | Safari kbps | Dropped |
+|---|---|---|---|---|
+| libx264 / 1280 / 2500 | Wi-Fi | 15.0-15.2 | 2091-2281 | 0 |
+| libx264 / 1280 / 2500 | Mobile data | 15.1-15.5 | 2319-2390 | 0 |
+| libx264 / 960 / 1500 | Wi-Fi | 15.0-15.3 | 1271-1400 | 0 |
+| libx264 / 1920 / 5000 | Wi-Fi | 15.0-15.4 | 4695-4760 | 0 |
+| h264_mf / 1280 / 2500 | Wi-Fi | 15.0-15.2 | 938-1515 | 0 |
+
+Findings:
+- Zero decode errors in Safari. The cursor is captured. Delay was small and acceptable (not timed).
+- Compared with the JPEG baseline (about 9 fps at 5 Mbps for 1280, 12-15 Mbps for 1920), H.264 gives 15 fps at about
+  2.3 Mbps (1280) and 4.7 Mbps (1920), with a sharper picture at 1920.
+- The Windows built-in encoder (`h264_mf`) looked clearly worse for delay and quality to the owner.
+- CPU: ffmpeg averaged 2.5% (peak 3.7%) and the server 0.2% across 16 logical CPUs at 1920 width (9 active samples).
+- No leftover ffmpeg process after Disconnect or Ctrl+C.
+- Codex checked the ffmpeg ZIP against the publisher's SHA-256 and a Defender scan found no detections. That is not proof of safety.
+
+Recommendation (pending owner review): use WebSocket + H.264 + WebCodecs as the first streaming method.
+Defer WebRTC. It is only worth revisiting if poor networks expose TCP head-of-line blocking.
+
+Not verified: true end-to-end latency, behaviour on poor or switching networks, long sessions, clean exit code after
+Ctrl+C, hardware encoders (NVENC / QuickSync / AMF), UAC and lock-screen limits.
+
+Open licensing issue: `libx264` comes from a GPL ffmpeg build. Fine for measurement, but it must be resolved before
+anything is distributed (e.g. hardware encoders via an LGPL build, or user-installed ffmpeg).
+
 ## Known limitations / risks
 - The BMP stream is for connectivity only; it says nothing about real desktop-capture performance.
 - Browsers hide WebSocket error details, so failures need diagnosing from the PC log and the on-page log.

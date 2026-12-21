@@ -59,25 +59,25 @@ comes from splitting on the next frame marker. If the network is slow the server
 
 ## Results from Codex
 
-Branch: `capture-results`, based on `d6d1efe` (PR #4 merged). This update changes only this handoff document.
+Branch: `h264-results`. Only this handoff document changed.
 
-Codex built `companion/capture-spike` on Windows with .NET SDK 8.0.428. Build passed with 0 warnings and 0 errors. The existing Tailscale certificate was valid. The server listened on the PC's Tailscale address without administrator access or firewall changes. The published page contained JPEG support.
+Codex checked the FFmpeg release ZIP against the publisher's SHA-256 checksum. Windows Defender scans of the archive and executable completed with no matching detections. This does not prove the executable is harmless. Both `libx264` and `h264_mf` were listed. The Windows .NET build passed with 0 warnings and 0 errors. The server listened on the Tailscale address using the existing certificate, without administrator access or firewall changes.
 
-The owner tested iPhone Safari. The following figures are from the phone log supplied by the owner and the PC console observed by Codex. Sizes are cumulative averages and varied with desktop content.
+The owner supplied Safari logs. Codex observed the PC console. Values below are cumulative ranges from the logs. The first two runs followed the requested Wi-Fi then mobile-data sequence, though the phone logs did not label the networks.
 
-| Settings (width / quality / target FPS) | Phone | PC capture + encode | PC send rate / size |
+| Encoder / width / target kbps | Safari decoded FPS / kbps | PC send FPS / kbps | PC dropped |
 |---|---|---|---|
-| 1280 / 60 / 10, Wi-Fi | 9.2–9.4 FPS, 72 KB/frame | 36 ms | 9.1–9.3 FPS, 72 KB |
-| 1280 / 60 / 10, mobile data | Connected after retry; 7.8 FPS at 250 frames, 72 KB/frame | 36 ms | 7.7 FPS at 250 frames, 72 KB |
-| 960 / 50 / 15, Wi-Fi | 12.9 FPS, 42–52 KB/frame | 35–40 ms | 12.8–12.9 FPS, 42–52 KB |
-| 1920 / 70 / 10, Wi-Fi | 9.2–9.4 FPS, 165–219 KB/frame | 30–32 ms | 9.2–9.3 FPS, 164–219 KB |
+| libx264 / 1280 / 2500, Wi-Fi | 15.0–15.2 / 2091–2281 | 14.7–15.0 / 2005–2265 | 0 |
+| libx264 / 1280 / 2500, mobile data | 15.1–15.5 / 2319–2390 | 14.7–15.0 / 2247–2338 | 0 |
+| libx264 / 960 / 1500, Wi-Fi | 15.0–15.3 / 1271–1400 | 14.7–15.0 / 1226–1395 | 0 |
+| libx264 / 1920 / 5000, Wi-Fi | 15.0–15.4 / 4695–4760 | 14.7–15.0 / 4494–4706 | 0 |
+| h264_mf / 1280 / 2500, Wi-Fi | 15.0–15.2 / 938–1515 | 12.7–14.7 / 779–1444 | 0 |
 
-The owner switched off Wi-Fi during the first stream. Several mobile connection attempts failed with code 1006 before a successful retry. Codex reproduced HTTP 409 when a second connection was attempted while another was open. A lingering connection may explain the retries, but the original failure cause was not confirmed.
+Safari reported zero decode errors in all supplied logs. FFmpeg warned that it had too few initial frames to estimate the input rate; streaming continued. The owner saw the cursor and described slight blur and a small acceptable delay on the initial stream. At 1920 width the picture looked sharper and delay improved, with a little more apparent blur. The Windows encoder looked much worse for both delay and text/video quality to the owner. These are subjective observations; latency was not timed.
 
-The owner forgot Task Manager. Codex sampled the server process for 90 seconds during the first test period. Peak was 1.4% and the overall average was 0.3% normalized across 16 logical CPUs. The interval included idle time, so the average is not streaming-only.
+During the 1920-width stream, Codex sampled total CPU across 16 logical CPUs. FFmpeg averaged 2.46% and peaked at 3.66% over 9 active samples. H264Spike averaged 0.18% and peaked at 0.78% over 10 samples. No established TCP endpoints for FFmpeg were observed during that sample. This was a limited observation, not a full security audit.
 
-The owner played a YouTube video and compared the phone image side by side with the monitor. They noticed a very small delay and found it acceptable. Text was quite small; readability was not closely inspected and no preferred setting was reported. Cursor visibility and protected/overlay content were not separately tested. The server was stopped with Ctrl+C and the listener was gone. The command wrapper returned exit code 1, so a clean application exit code was not verified. No code changes were made.
-
+After Disconnect, no test FFmpeg process remained. After Ctrl+C, the listener and test FFmpeg process were both absent. The command wrapper returned exit code 1 on Ctrl+C, so a clean application exit code was not verified. No code fixes were made.
 For each task Codex reports: branch and commit, what changed and why, what was tested and the results,
 what is still untested, and any approvals needed from the owner.
 
