@@ -9,7 +9,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 // Usage: dotnet run -- --cert <crt> --key <key> --bind <ip> [--port 8443] [--ffmpeg <path>] [--source desktop|test]
-//        [--encoder libx264|h264_mf] [--width 1280] [--fps 15] [--bitrate 2500]
+//        [--encoder libx264|h264_nvenc|libopenh264|h264_mf] [--width 1280] [--fps 15] [--bitrate 2500]
 static string? Arg(string[] a, string name) { var i = Array.IndexOf(a, name); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
 
 var certPath = Arg(args, "--cert");
@@ -24,7 +24,7 @@ var cfg = new EncoderConfig(
     Fps: Math.Clamp(int.Parse(Arg(args, "--fps") ?? "15"), 1, 30),
     BitrateKbps: Math.Clamp(int.Parse(Arg(args, "--bitrate") ?? "2500"), 100, 20000));
 if (cfg.Source is not ("desktop" or "test")) { Console.WriteLine("--source must be desktop or test"); return 1; }
-if (cfg.Encoder is not ("libx264" or "h264_mf")) { Console.WriteLine("--encoder must be libx264 or h264_mf"); return 1; }
+if (cfg.Encoder is not ("libx264" or "h264_nvenc" or "libopenh264" or "h264_mf")) { Console.WriteLine("--encoder must be libx264, h264_nvenc, libopenh264 or h264_mf"); return 1; }
 
 var allowedOrigins = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "https://justonemorejest.github.io" };
 var extra = Arg(args, "--extra-origin");
@@ -205,6 +205,13 @@ record EncoderConfig(string Ffmpeg, string Source, string Encoder, int Width, in
         if (Encoder == "libx264")
             a.AddRange(new[] { "-preset", "ultrafast", "-tune", "zerolatency", "-profile:v", "baseline", "-level", "4.0",
                                "-x264-params", "aud=1:repeat-headers=1" });
+        else if (Encoder == "h264_nvenc")
+            // Without a global header these encoders are expected to repeat SPS/PPS in-band; h264_metadata adds the AUDs.
+            a.AddRange(new[] { "-preset", "p1", "-tune", "ll", "-rc", "cbr", "-zerolatency", "1",
+                               "-bsf:v", "h264_metadata=aud=insert" });
+        else if (Encoder == "libopenh264")
+            a.AddRange(new[] { "-profile:v", "constrained_baseline",
+                               "-bsf:v", "h264_metadata=aud=insert" });
         else
             a.AddRange(new[] { "-rate_control", "cbr", "-bsf:v", "h264_metadata=aud=insert" });
         a.AddRange(new[] { "-b:v", $"{BitrateKbps}k", "-maxrate", $"{BitrateKbps}k", "-bufsize", $"{BitrateKbps / 2}k",

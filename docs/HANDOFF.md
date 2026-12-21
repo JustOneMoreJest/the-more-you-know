@@ -19,7 +19,30 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `encoder-licensing`)
+Status: **ready for Codex** (branch `encoder-compare`)
+
+Goal: live phone test of the LGPL-safe encoders in `companion/h264-spike`, compared with the libx264 numbers already recorded.
+New in this branch: `--encoder h264_nvenc` and `--encoder libopenh264`. Copilot only tested that the program builds and that the
+AUD-insert filter works on libx264 output on Linux. **The NVENC and OpenH264 arguments have never been run.** Expect bugs; report exact ffmpeg errors.
+The page `tools/nexus/spike-h264.html` is already on Pages, so no page merge is needed. The test program runs from this branch.
+
+Steps for Codex (no admin needed):
+1. `git fetch origin && git checkout encoder-compare && git pull`
+2. `cd companion/h264-spike && dotnet build`. Report the result.
+3. Use the LGPL ffmpeg already in `%USERPROFILE%\ffmpeg-lgpl` (if it was deleted, ask the owner before re-downloading BtbN's `win64-lgpl` release).
+4. Run (reuse the cert in `$HOME\nexus-spike`; renew with `tailscale cert` if expired). Show the owner the session token each time:
+   `dotnet run -- --cert $HOME\nexus-spike\pc.crt --key $HOME\nexus-spike\pc.key --bind <tailscale-ip> --port 8443 --ffmpeg $HOME\ffmpeg-lgpl\bin\ffmpeg.exe --encoder <encoder> --width 1280 --fps 15 --bitrate 2500`
+5. Owner opens https://justonemorejest.github.io/the-more-you-know/tools/nexus/spike-h264.html on the iPhone (Tailscale on), Connect, Start video.
+   If the page cannot decode, record the exact log text. Test `h264_nvenc` first, then `libopenh264`.
+   Use Wi-Fi first; for `h264_nvenc` also try mobile data.
+6. Record for each run: phone log (`decoded fps`, `kbps`, `errors`), PC console (`bitrate`, `dropped`, `send rate`), any ffmpeg warnings or errors,
+   whether the cursor shows, and the owner's plain-words view on text sharpness and delay compared with the earlier libx264 stream.
+   Earlier libx264 at 1280/2500 for reference: 15 fps, about 2.1-2.4 Mbps, 0 dropped, 0 errors, ffmpeg CPU about 2.5%.
+7. Sample CPU for `ffmpeg.exe` and, if easy, GPU "Video Encode" use (Task Manager > Performance > GPU) while streaming something with movement.
+8. Check that Disconnect and Ctrl+C leave no `ffmpeg.exe` running.
+9. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to a new branch `encoder-compare-results`, and push. Do not merge.
+
+## Previous task (done): encoder probe on branch `encoder-licensing`
 
 Goal: find out which **LGPL-safe** H.264 encoders work on the owner's PC, so Nexus does not depend on the GPL-only `libx264`.
 This is a probe only. No code changes, no streaming. See `docs/ENCODER-LICENSING.md` for why.
