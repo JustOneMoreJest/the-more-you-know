@@ -48,8 +48,16 @@ encoding, input, or authentication design.
 2. The server did not reply to WebSocket close frames, producing unclean closes.
    It must complete the close handshake.
 
-These fixes are **uncommitted on the owner's PC** and have **not been reviewed** here. They need to be
-committed and reviewed before the spike is relied on again.
+The fixes are on branch `spike-windows-fixes` (commit `ec80a36`), pushed but **not merged**.
+
+Review (code read plus a Linux build, exit code 0, 0 warnings): the changes are small and match the descriptions.
+The Windows runtime behaviour was tested by the owner/Codex, not by this review.
+- The cert is re-imported from a PKCS#12 export on Windows only. On Windows the default import flags may persist
+  the private key in the user's key store (`%APPDATA%\Microsoft\Crypto`). This is acceptable for the spike, but
+  the permanent companion must choose key storage deliberately (e.g. DPAPI, with a cleanup step).
+- The close handshake is now completed with `CloseOutputAsync`.
+- Not yet explained: one abnormal close (1006), likely during network/VPN switching. Mobile-data metrics were
+  not recorded separately.
 
 ## Known limitations / risks
 - The BMP stream is for connectivity only; it says nothing about real desktop-capture performance.
