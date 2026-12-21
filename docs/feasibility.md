@@ -26,11 +26,30 @@ to a Windows app reachable only over Tailscale, from iPhone Safari on mobile dat
 | Wrong token rejected (403) | Tested (Linux sandbox) | |
 | Pages enabled from `main` `/`, HTTPS enforced | Verified via GitHub API | Legacy build type |
 | Tailscale cert for `*.ts.net` is issued by Let's Encrypt | Documented by Tailscale, **not yet tested** | Requires MagicDNS + HTTPS enabled |
-| Windows companion runs on owner's PC | **Not yet verified** | |
-| Safari (Wi-Fi) → spike | **Not yet verified** | |
-| Safari (mobile data) → spike | **Not yet verified** | Primary question |
-| Drop and reconnect | **Not yet verified** | |
-| VPN coexistence on iPhone | **Not yet verified** | iOS allows one active VPN at a time |
+| Windows companion runs on owner's PC | Verified (owner-reported, via Codex) | Build and PC self-tests passed; no firewall changes needed |
+| Safari (Wi-Fi) → spike | Verified (owner-reported) | |
+| Safari (mobile data) → spike | Verified (owner-reported) | Primary question: yes, it works |
+| Echo round trip | Verified (owner-reported) | 14 ms |
+| Image stream | Verified (owner-reported) | 9.0–9.4 fps against a ~10 fps target |
+| Drop and reconnect | Verified (owner-reported) | Reconnect succeeded after interruptions; one abnormal close (code 1006), likely during network/VPN switching |
+| VPN coexistence on iPhone | Not separately verified | Only Tailscale was in use as far as reported |
+
+Figures are as reported by the owner; raw logs were not attached.
+
+## Conclusion
+The GitHub Pages (HTTPS) → Tailscale → Windows WSS approach is **feasible** on iPhone Safari over Wi-Fi and
+mobile data, using a `tailscale cert` certificate. This does not yet validate real desktop capture,
+encoding, input, or authentication design.
+
+## Issues found on Windows (fixed locally by Codex, not yet in the repo)
+1. Windows TLS (SChannel) rejected a certificate loaded with an ephemeral private key.
+   `X509Certificate2.CreateFromPemFile` needs the key to be persisted/exported (e.g. re-import from PFX bytes)
+   for Kestrel on Windows. The Linux sandbox did not reveal this.
+2. The server did not reply to WebSocket close frames, producing unclean closes.
+   It must complete the close handshake.
+
+These fixes are **uncommitted on the owner's PC** and have **not been reviewed** here. They need to be
+committed and reviewed before the spike is relied on again.
 
 ## Known limitations / risks
 - The BMP stream is for connectivity only; it says nothing about real desktop-capture performance.
