@@ -66,7 +66,7 @@ The owner switched off Wi-Fi during the first stream. Several mobile connection 
 
 The owner forgot Task Manager. Codex sampled the server process for 90 seconds during the first test period. Peak was 1.4% and the overall average was 0.3% normalized across 16 logical CPUs. The interval included idle time, so the average is not streaming-only.
 
-Text readability and perceived lag were requested from the owner and had not yet been reported. Cursor visibility and protected/overlay content were not separately tested. The server was stopped with Ctrl+C and the listener was gone. The command wrapper returned exit code 1, so a clean application exit code was not verified. No code changes were made.
+The owner played a YouTube video and compared the phone image side by side with the monitor. They noticed a very small delay and found it acceptable. Text was quite small; readability was not closely inspected and no preferred setting was reported. Cursor visibility and protected/overlay content were not separately tested. The server was stopped with Ctrl+C and the listener was gone. The command wrapper returned exit code 1, so a clean application exit code was not verified. No code changes were made.
 
 For each task Codex reports: branch and commit, what changed and why, what was tested and the results,
 what is still untested, and any approvals needed from the owner.
