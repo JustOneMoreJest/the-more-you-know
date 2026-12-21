@@ -48,7 +48,25 @@ Known limits of this spike: GDI capture misses the cursor and some protected or 
 It cannot see UAC prompts or the lock screen, since the program is unelevated. This is expected.
 
 ## Results from Codex
-_(empty)_
+
+Branch: `capture-results`, based on `d6d1efe` (PR #4 merged). This update changes only this handoff document.
+
+Codex built `companion/capture-spike` on Windows with .NET SDK 8.0.428. Build passed with 0 warnings and 0 errors. The existing Tailscale certificate was valid. The server listened on the PC's Tailscale address without administrator access or firewall changes. The published page contained JPEG support.
+
+The owner tested iPhone Safari. The following figures are from the phone log supplied by the owner and the PC console observed by Codex. Sizes are cumulative averages and varied with desktop content.
+
+| Settings (width / quality / target FPS) | Phone | PC capture + encode | PC send rate / size |
+|---|---|---|---|
+| 1280 / 60 / 10, Wi-Fi | 9.2–9.4 FPS, 72 KB/frame | 36 ms | 9.1–9.3 FPS, 72 KB |
+| 1280 / 60 / 10, mobile data | Connected after retry; 7.8 FPS at 250 frames, 72 KB/frame | 36 ms | 7.7 FPS at 250 frames, 72 KB |
+| 960 / 50 / 15, Wi-Fi | 12.9 FPS, 42–52 KB/frame | 35–40 ms | 12.8–12.9 FPS, 42–52 KB |
+| 1920 / 70 / 10, Wi-Fi | 9.2–9.4 FPS, 165–219 KB/frame | 30–32 ms | 9.2–9.3 FPS, 164–219 KB |
+
+The owner switched off Wi-Fi during the first stream. Several mobile connection attempts failed with code 1006 before a successful retry. Codex reproduced HTTP 409 when a second connection was attempted while another was open. A lingering connection may explain the retries, but the original failure cause was not confirmed.
+
+The owner forgot Task Manager. Codex sampled the server process for 90 seconds during the first test period. Peak was 1.4% and the overall average was 0.3% normalized across 16 logical CPUs. The interval included idle time, so the average is not streaming-only.
+
+Text readability and perceived lag were requested from the owner and had not yet been reported. Cursor visibility and protected/overlay content were not separately tested. The server was stopped with Ctrl+C and the listener was gone. The command wrapper returned exit code 1, so a clean application exit code was not verified. No code changes were made.
 
 For each task Codex reports: branch and commit, what changed and why, what was tested and the results,
 what is still untested, and any approvals needed from the owner.
