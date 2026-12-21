@@ -17,10 +17,12 @@
 </header>
 
 <main id="stage" class="nexus-stage" aria-label="Remote desktop view">
-  <div id="surface" class="nexus-surface fit">
-    <div class="nexus-placeholder">
-      <p><strong>Preview only</strong></p>
-      <p>Remote connection is not built yet. This screen shows the planned layout. The controls below change the preview only.</p>
+  <div id="sizer" class="nexus-sizer">
+    <div id="surface" class="nexus-surface">
+      <div class="nexus-placeholder">
+        <p><strong>Preview only</strong></p>
+        <p>Remote connection is not built yet. This stands in for a 1920&times;1080 Windows desktop. The controls change the preview only.</p>
+      </div>
     </div>
   </div>
 </main>
@@ -31,6 +33,7 @@
   <button id="toolbar-toggle" type="button" aria-expanded="true" aria-controls="toolbar-buttons">Hide controls</button>
   <div id="toolbar-buttons" class="nexus-buttons">
     <button id="btn-fit" type="button" aria-pressed="true">Fit</button>
+    <span id="zoom-label" class="nexus-zoom" aria-live="polite">Fit</span>
     <button id="btn-zoom-out" type="button" aria-label="Zoom out">&minus;</button>
     <button id="btn-zoom-in" type="button" aria-label="Zoom in">+</button>
     <button id="btn-scroll" type="button" aria-pressed="false">Scroll mode</button>
