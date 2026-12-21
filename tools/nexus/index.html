@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Nexus | The More You Know</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="nexus.css">
+</head>
+<body class="nexus">
+<header class="nexus-bar">
+  <a href="../../" class="nexus-home" aria-label="Back to Tool Belt">&larr; Tools</a>
+  <h1>Nexus</h1>
+  <span id="status" class="nexus-status" role="status">Not connected</span>
+</header>
+
+<main id="stage" class="nexus-stage" aria-label="Remote desktop view">
+  <div id="surface" class="nexus-surface fit">
+    <div class="nexus-placeholder">
+      <p><strong>Preview only</strong></p>
+      <p>Remote connection is not built yet. This screen shows the planned layout. The controls below change the preview only.</p>
+    </div>
+  </div>
+</main>
+
+<input id="keyboard-input" class="nexus-kb" type="text" aria-label="Keyboard input" autocapitalize="none" autocorrect="off" spellcheck="false" hidden>
+
+<nav id="toolbar" class="nexus-toolbar" aria-label="Remote controls">
+  <button id="toolbar-toggle" type="button" aria-expanded="true" aria-controls="toolbar-buttons">Hide controls</button>
+  <div id="toolbar-buttons" class="nexus-buttons">
+    <button id="btn-fit" type="button" aria-pressed="true">Fit</button>
+    <button id="btn-zoom-out" type="button" aria-label="Zoom out">&minus;</button>
+    <button id="btn-zoom-in" type="button" aria-label="Zoom in">+</button>
+    <button id="btn-scroll" type="button" aria-pressed="false">Scroll mode</button>
+    <button id="btn-keyboard" type="button" aria-pressed="false">Keyboard</button>
+    <button id="btn-disconnect" type="button" disabled>Disconnect</button>
+  </div>
+</nav>
+<script src="nexus.js"></script>
+</body>
+</html>

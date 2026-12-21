@@ -1,0 +1,55 @@
+# Status
+
+Levels: **Planned → In development → Implemented → Tested → Verified**.
+*Tested* = run by an agent in a dev environment. *Verified* = run by the owner on real devices.
+Nothing is removed from the plan; unfinished features stay listed here.
+
+## Website
+| Feature | Status | Notes |
+|---|---|---|
+| GitHub Pages hosting (from `main`, `/`) | Verified | Legacy build, no build step |
+| Tool Belt home page (`tools/registry.json`) | Implemented | Not yet checked on real devices |
+| Nexus interface shell (layout + preview controls only) | Implemented | No networking; controls change a preview |
+| Mobile and desktop responsiveness, browser compatibility | Planned | Check on iPhone Safari and desktop |
+
+## Nexus: networking and streaming
+| Feature | Status | Notes |
+|---|---|---|
+| Pages → Tailscale → Windows WSS (iPhone, Wi-Fi + mobile data) | Verified | `docs/feasibility.md` |
+| Desktop capture + stream, JPEG baseline | Verified (spike) | Temporary spike |
+| H.264 over WebSocket + WebCodecs | Verified (spike) | Temporary spike; ffmpeg licensing unresolved |
+| WebRTC | Planned (deferred) | Revisit only if poor networks need it |
+| Adaptive streaming, network recovery | Planned | |
+
+## Nexus: control and sessions
+| Feature | Status |
+|---|---|
+| Touch input mapping (tap, double tap, long press, drag, two-finger scroll), keyboard | Planned |
+| Zoom, fit-to-screen, collapsible toolbar (real, connected) | Planned |
+| One active session, disconnect from either side, optional inactivity timeout | Planned |
+| Local PC input priority, graduated suspension | Planned |
+
+## Nexus: devices and security
+| Feature | Status |
+|---|---|
+| QR pairing, trusted devices, per-device permissions, default policy | Planned |
+| Automatic Access and Local Approval modes | Planned |
+| Windows-side security settings with password | Planned |
+| Short-lived credentials, rotation, revocation, rate limiting | Planned |
+| Allowed / restricted / prohibited operations | Planned |
+| Suspicious-activity detection | Planned |
+| Emergency disconnect (hold INSERT, configurable) and Panic Lock | Planned |
+| Local security logging | Planned |
+| Face ID / passkeys (optional) | Planned (investigate) |
+
+## Nexus: file transfers
+| Feature | Status |
+|---|---|
+| Browse authorized folders, upload, download, copy, move | Planned |
+| Progress, cancel, history, staging, size limits | Planned |
+
+## Windows companion
+| Feature | Status |
+|---|---|
+| Production companion (unelevated, .NET) | Planned |
+| Temporary spikes in `companion/spike`, `capture-spike`, `h264-spike` | Tested / Verified as spikes only |
