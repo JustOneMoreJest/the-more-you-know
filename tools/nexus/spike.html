@@ -27,7 +27,7 @@
 <div id="log"></div>
 <script>
 const $ = id => document.getElementById(id);
-let ws, streaming = false, frames = 0, lastUrl, t0, sentAt;
+let ws, streaming = false, frames = 0, bytes = 0, lastUrl, t0, sentAt;
 const log = m => { $('log').textContent += new Date().toISOString().slice(11, 23) + ' ' + m + '\n'; $('log').scrollTop = 1e9; };
 const setUi = open => ['echo', 'stream', 'close'].forEach(i => $(i).disabled = !open);
 
@@ -45,14 +45,16 @@ $('connect').onclick = () => {
     frames++;
     if (frames === 1) t0 = performance.now();
     if (lastUrl) URL.revokeObjectURL(lastUrl);
-    lastUrl = URL.createObjectURL(new Blob([e.data], { type: 'image/bmp' }));
+    bytes += e.data.byteLength;
+    const isJpeg = new Uint8Array(e.data, 0, 2).join() === '255,216';
+    lastUrl = URL.createObjectURL(new Blob([e.data], { type: isJpeg ? 'image/jpeg' : 'image/bmp' }));
     $('frame').src = lastUrl;
-    if (frames % 50 === 0) log(`frames=${frames} avg ${(frames / ((performance.now() - t0) / 1000)).toFixed(1)} fps`);
+    if (frames % 50 === 0) log(`frames=${frames} avg ${(frames / ((performance.now() - t0) / 1000)).toFixed(1)} fps, ${Math.round(bytes / frames / 1024)} KB/frame`);
   };
 };
 $('echo').onclick = () => { sentAt = performance.now(); ws.send('hello from ' + navigator.userAgent.slice(0, 40)); };
 $('stream').onclick = () => {
-  streaming = !streaming; frames = 0;
+  streaming = !streaming; frames = 0; bytes = 0;
   ws.send(streaming ? 'stream:start' : 'stream:stop');
   $('stream').textContent = streaming ? 'Stop image stream' : 'Start image stream';
 };
