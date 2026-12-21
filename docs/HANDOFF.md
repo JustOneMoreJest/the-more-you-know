@@ -19,33 +19,43 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `capture-spike`)
+Status: **ready for Codex** (branch `h264-spike`)
 
-Goal: measure real desktop capture over the already-proven WSS path. View-only: no input is accepted.
-Program: `companion/capture-spike` (net8.0-windows, GDI `CopyFromScreen` + JPEG; uses `System.Drawing.Common`).
-Page: `tools/nexus/spike.html` (now shows KB/frame and decodes JPEG).
-Copilot only built this on Linux (build exit 0). It has **never run on Windows**, so expect possible bugs.
+Goal: measure H.264 video over the proven WSS path vs. the JPEG baseline (JPEG at 1280/60/10 was ~72 KB/frame, ~5 Mbps).
+Program: `companion/h264-spike` (net8.0). It runs **ffmpeg** (a separate, free program) to capture the screen and encode
+H.264, then forwards frames over WSS. View-only. Page: `tools/nexus/spike-h264.html` (WebCodecs; reads the codec from the stream).
+Copilot tested only on Linux with ffmpeg's synthetic test source: the server produced 15 fps / ~2.7 Mbps, every frame decoded
+in ffprobe, keyframes every 2 s. **Never run with the real desktop (gdigrab), on Windows, or in iPhone Safari.** Expect bugs.
+Note: ffmpeg's `-draw_mouse 1` should include the cursor. The libx264 path outputs Constrained Baseline H.264.
 
 Steps for Codex (no admin needed):
-1. `git fetch origin && git checkout capture-spike && git pull`
-2. `cd companion/capture-spike && dotnet build`. Report the result and any errors.
-3. Reuse the cert in `$HOME\nexus-spike` (renew with `tailscale cert` if expired). Run:
-   `dotnet run -- --cert $HOME\nexus-spike\pc.crt --key $HOME\nexus-spike\pc.key --bind <tailscale-ip> --port 8443`
-   (defaults: max-width 1280, quality 60, 10 fps). Show the owner the session token. Stop the older spike first if it is running.
-4. Self-test before the phone: confirm the server prints the listening line and that it exits cleanly on Ctrl+C.
-5. **Page hosting:** the updated `spike.html` is only on Pages after the owner merges this branch into `main`.
-   Ask the owner to approve that merge (it is a test page and a test program only), or the old page will show a broken image for JPEG.
-6. Owner tests on iPhone (Tailscale on): open the spike page, connect, tap "Start image stream".
-   Try Wi-Fi and mobile data. Record fps, KB/frame, how it looks (readable text?), and visible lag.
-7. Also try these runs and record the server console lines (`avg capture+encode`, `avg size`, `send rate`) for each:
-   - `--max-width 1280 --quality 60 --fps 10` (default)
-   - `--max-width 960 --quality 50 --fps 15`
-   - `--max-width 1920 --quality 70 --fps 10`
-8. Note: the mouse cursor is **not** captured by this method. Note CPU usage in Task Manager while streaming.
-9. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to `capture-spike`, and push. Do not merge.
+1. `git fetch origin && git checkout h264-spike && git pull`
+2. **Ask the owner for approval, in plain language, before downloading ffmpeg.** It is a free, well-known video tool, downloaded as a zip
+   (e.g. the "release essentials" build from https://www.gyan.dev/ffmpeg/builds/) and unzipped into `%USERPROFILE%\ffmpeg`.
+   No installer, no admin, no system changes. It is used only for these measurements; the GPL build is not being shipped.
+   Then check `ffmpeg -hide_banner -encoders` lists `libx264` and `h264_mf`.
+3. `cd companion/h264-spike && dotnet build`. Report the result.
+4. Run (reuse the cert in `$HOME\nexus-spike`; renew with `tailscale cert` if expired). Stop any other spike first:
+   `dotnet run -- --cert $HOME\nexus-spike\pc.crt --key $HOME\nexus-spike\pc.key --bind <tailscale-ip> --port 8443 --ffmpeg $HOME\ffmpeg\bin\ffmpeg.exe`
+   Show the owner the session token.
+5. **Page hosting:** `spike-h264.html` is only on Pages after the owner merges `h264-spike` into `main`. Ask the owner to approve that
+   merge (test page and test program only), and tell Copilot to do it, or the owner merges on github.com. Page URL after merge:
+   https://justonemorejest.github.io/the-more-you-know/tools/nexus/spike-h264.html
+6. Owner tests on iPhone Safari (Tailscale on), Wi-Fi and mobile data: Connect, Start video. If the page says it cannot decode, record the
+   exact log text; that is an important result.
+7. Record, for each run, the phone log (`decoded fps`, `kbps`, `errors`) and the PC console (`bitrate`, `dropped`, `send rate`), plus visible
+   lag, text readability, and whether the cursor shows:
+   - `--width 1280 --fps 15 --bitrate 2500` (default)
+   - `--width 960 --fps 15 --bitrate 1500`
+   - `--width 1920 --fps 15 --bitrate 5000`
+   - `--encoder h264_mf --width 1280 --fps 15 --bitrate 2500` (Windows' built-in encoder; may fail or behave differently, report what happens)
+8. Sample CPU use (Task Manager or a script) for `ffmpeg.exe` and the server **while streaming**, with the screen showing movement
+   (e.g. a YouTube video). Report the percent of total CPU.
+9. Test Disconnect and Ctrl+C: confirm `ffmpeg.exe` exits (no orphan process in Task Manager).
+10. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to a new branch `h264-results`, and push. Do not merge.
 
-Known limits of this spike: GDI capture misses the cursor and some protected or hardware-overlay video.
-It cannot see UAC prompts or the lock screen, since the program is unelevated. This is expected.
+Known limits: GDI capture (`gdigrab`) cannot see UAC prompts or the lock screen, since nothing runs elevated. Up to one frame of added delay
+comes from splitting on the next frame marker. If the network is slow the server drops frames until the next keyframe (reported as `dropped`).
 
 ## Results from Codex
 
