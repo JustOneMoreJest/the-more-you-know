@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<!-- TEMPORARY feasibility spike page. Not linked from the site; not part of permanent Nexus. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Nexus connectivity spike</title>
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 1rem; max-width: 40rem; }
+  input, button { font: inherit; padding: .5rem; margin: .25rem 0; width: 100%; box-sizing: border-box; }
+  #log { background: #111; color: #0f0; padding: .5rem; height: 12rem; overflow: auto; white-space: pre-wrap; font: 13px monospace; }
+  img { width: 100%; image-rendering: pixelated; background: #222; }
+</style>
+</head>
+<body>
+<h1>Nexus connectivity spike</h1>
+<p>Temporary test. Enter the values printed by the companion spike.</p>
+<label>Host (e.g. mypc.tail1234.ts.net:8443)<input id="host" autocapitalize="none" autocorrect="off"></label>
+<label>Session token<input id="token" autocapitalize="none" autocorrect="off"></label>
+<button id="connect">Connect</button>
+<button id="echo" disabled>Send echo test</button>
+<button id="stream" disabled>Start image stream</button>
+<button id="close" disabled>Disconnect</button>
+<p id="status">Not connected</p>
+<img id="frame" alt="test stream">
+<div id="log"></div>
+<script>
+const $ = id => document.getElementById(id);
+let ws, streaming = false, frames = 0, lastUrl, t0, sentAt;
+const log = m => { $('log').textContent += new Date().toISOString().slice(11, 23) + ' ' + m + '\n'; $('log').scrollTop = 1e9; };
+const setUi = open => ['echo', 'stream', 'close'].forEach(i => $(i).disabled = !open);
+
+$('connect').onclick = () => {
+  if (ws) ws.close();
+  const url = `wss://${$('host').value.trim()}/ws?t=${encodeURIComponent($('token').value.trim())}`;
+  log('Connecting to ' + url.replace(/t=.*/, 't=***'));
+  try { ws = new WebSocket(url); } catch (e) { log('Error: ' + e.message); return; }
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { $('status').textContent = 'Connected'; setUi(true); log('OPEN'); };
+  ws.onclose = e => { $('status').textContent = 'Disconnected'; setUi(false); streaming = false; $('stream').textContent = 'Start image stream'; log(`CLOSE code=${e.code}`); };
+  ws.onerror = () => log('ERROR (browsers hide details: check certificate, token, origin, Tailscale)');
+  ws.onmessage = e => {
+    if (typeof e.data === 'string') { log(`${e.data} (${Math.round(performance.now() - sentAt)} ms round trip)`); return; }
+    frames++;
+    if (frames === 1) t0 = performance.now();
+    if (lastUrl) URL.revokeObjectURL(lastUrl);
+    lastUrl = URL.createObjectURL(new Blob([e.data], { type: 'image/bmp' }));
+    $('frame').src = lastUrl;
+    if (frames % 50 === 0) log(`frames=${frames} avg ${(frames / ((performance.now() - t0) / 1000)).toFixed(1)} fps`);
+  };
+};
+$('echo').onclick = () => { sentAt = performance.now(); ws.send('hello from ' + navigator.userAgent.slice(0, 40)); };
+$('stream').onclick = () => {
+  streaming = !streaming; frames = 0;
+  ws.send(streaming ? 'stream:start' : 'stream:stop');
+  $('stream').textContent = streaming ? 'Stop image stream' : 'Start image stream';
+};
+$('close').onclick = () => ws.close();
+</script>
+</body>
+</html>
