@@ -44,3 +44,19 @@ the ZIP matched the published SHA-256; Defender found nothing (not proof of safe
 
 ## Proposed next step
 Teach the H.264 spike to use `h264_nvenc` (and `libopenh264`) with the LGPL build, then run the same phone test. Nothing else changes.
+
+## Live phone test of the LGPL-safe encoders (Codex-reported, owner-viewed)
+1280 wide, 15 fps, 2500 kbps target, iPhone Safari (Wi-Fi and mobile data), LGPL ffmpeg:
+
+| Encoder | Phone decoded fps / kbps | Phone errors | PC dropped | ffmpeg CPU (avg) |
+|---|---|---|---|---|
+| libx264 (GPL, earlier) | 15 / 2.1-2.4 Mbps | 0 | 0 | ~2.5% |
+| `h264_nvenc` | 11.8-14.6 / 2.0-2.4 Mbps | 1 decoder failure at connect, then recovered | 0 | ~1.4% (+ ~1% GPU video encode, one sample) |
+| `libopenh264` | 15.0-15.2 / 0.8-1.2 Mbps | 0 | 0 | ~2.0% |
+
+- **NVENC works but is not clean:** it uses High profile (`avc1.64001f`). Safari reported "Decoder failure" once at the start of each connection, reconfigured, then continued. The cause is unconfirmed (possibly waiting for the first keyframe/headers). Decoded fps dipped below 15. Owner: "nice", small chat text slightly blurry, delay better than before but not as low as an earlier comparison.
+- **OpenH264 works cleanly:** Constrained Baseline, 15 fps, no errors, and the owner found it very similar to the others. It used only about 1 Mbps because it undershoots the bitrate target (ffmpeg warned rate control and frame skipping interact). It is LGPL-safe, needs no GPU, and works on any PC.
+- Not measured: true latency, long sessions, poor networks, other GPUs, clean exit code after Ctrl+C (no ffmpeg left behind).
+
+### Updated recommendation
+Use **`libopenh264` as the default** (no GPU needed, clean decode, low bandwidth) and **`h264_nvenc` as an optional faster/GPU path** once the first-connect decoder error is understood. Keep user-supplied libx264 as the advanced option. Still to do: tune OpenH264 for sharper text (higher bitrate target, frame-skip setting) and investigate the NVENC start-up error.
