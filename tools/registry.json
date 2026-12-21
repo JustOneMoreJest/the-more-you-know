@@ -1,0 +1,12 @@
+{
+  "tools": [
+    {
+      "id": "nexus",
+      "name": "Nexus",
+      "description": "Use your iPhone to view and control your Windows PC. The interface is a preview; remote connection is not built yet.",
+      "path": "tools/nexus/",
+      "status": "in-development",
+      "enabled": true
+    }
+  ]
+}
