@@ -42,25 +42,34 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: `h264-results`. Only this handoff document changed.
+Branch: encoder-results. Only this handoff document changed. No streaming or code changes were performed.
 
-Codex checked the FFmpeg release ZIP against the publisher's SHA-256 checksum. Windows Defender scans of the archive and executable completed with no matching detections. This does not prove the executable is harmless. Both `libx264` and `h264_mf` were listed. The Windows .NET build passed with 0 warnings and 0 errors. The server listened on the Tailscale address using the existing certificate, without administrator access or firewall changes.
+Codex found an NVIDIA GeForce RTX 5060 (driver 32.0.16.2147) and AMD Ryzen 7 5700. There is no Intel CPU or Intel integrated graphics.
 
-The owner supplied Safari logs. Codex observed the PC console. Values below are cumulative ranges from the logs. The first two runs followed the requested Wi-Fi then mobile-data sequence, though the phone logs did not label the networks.
+The owner approved downloading BtbN's 64-bit LGPL static FFmpeg build. The ZIP matched both the release SHA-256 manifest and GitHub's asset digest. Defender scans of the ZIP and extracted folder reported no matching detections. The executable was unsigned, so this does not establish its publisher identity or prove it harmless. It was kept separate from the existing FFmpeg and PATH was unchanged.
 
-| Encoder / width / target kbps | Safari decoded FPS / kbps | PC send FPS / kbps | PC dropped |
+Version: ffmpeg version n9.1-55-g7b14643730-20261221 Copyright (c) 2000-2026 the FFmpeg developers
+
+configuration: --prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config --cross-prefix=x86_64-w64-mingw32- --arch=x86_64 --target-os=mingw32 --enable-version3 --disable-debug --disable-w32threads --enable-pthreads --enable-iconv --enable-zlib --enable-libxml2 --enable-libzimg --enable-libvmaf --enable-fontconfig --enable-libharfbuzz --enable-libfreetype --enable-libfribidi --enable-lcms2 --enable-vulkan --enable-libdav1d --enable-libvorbis --enable-librav1e --enable-librsvg --disable-libxcb --disable-xlib --disable-libpulse --enable-gmp --enable-lzma --enable-liblcevc-dec --enable-opencl --enable-amf --enable-libaom --disable-avisynth --enable-chromaprint --disable-libdavs2 --disable-libdvdread --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r --enable-libgme --enable-libkvazaar --enable-libaribb24 --enable-libaribcaption --enable-libass --enable-libbluray --enable-libcurl --enable-libjxl --enable-libmp3lame --enable-libopus --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --enable-libvpx --enable-libwebp --enable-libzmq --enable-lv2 --enable-libvpl --enable-openal --enable-liboapv --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg --enable-libopenmpt --disable-librubberband --enable-schannel --enable-sdl2 --enable-libsnappy --enable-libsoxr --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d --disable-libdrm --enable-vaapi --enable-vapoursynth --disable-libvidstab --enable-libvvenc --disable-whisper --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --disable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs=-lgomp --extra-ldflags=-pthread --extra-ldexeflags= --cc=x86_64-w64-mingw32-gcc --cxx=x86_64-w64-mingw32-g++ --ar=x86_64-w64-mingw32-gcc-ar --ranlib=x86_64-w64-mingw32-gcc-ranlib --nm=x86_64-w64-mingw32-gcc-nm --extra-version=20261221
+
+The configuration contained neither --enable-gpl nor --enable-nonfree. The encoder listing included h264_nvenc, h264_qsv, h264_amf, libopenh264 and h264_mf.
+
+Codex ran local 10-second desktop captures at 1280 width and 15 FPS, cursor on, yuv420p, 2500k target, with -bf 0. No pixel-format rejection was observed in the successful runs.
+
+| Encoder | Result | Elapsed | File size |
 |---|---|---|---|
-| libx264 / 1280 / 2500, Wi-Fi | 15.0–15.2 / 2091–2281 | 14.7–15.0 / 2005–2265 | 0 |
-| libx264 / 1280 / 2500, mobile data | 15.1–15.5 / 2319–2390 | 14.7–15.0 / 2247–2338 | 0 |
-| libx264 / 960 / 1500, Wi-Fi | 15.0–15.3 / 1271–1400 | 14.7–15.0 / 1226–1395 | 0 |
-| libx264 / 1920 / 5000, Wi-Fi | 15.0–15.4 / 4695–4760 | 14.7–15.0 / 4494–4706 | 0 |
-| h264_mf / 1280 / 2500, Wi-Fi | 15.0–15.2 / 938–1515 | 12.7–14.7 / 779–1444 | 0 |
+| h264_nvenc | Success | 10.26 s | 1,999,635 bytes |
+| h264_qsv | Failed, exit -1313558101 | 0.20 s | 0 bytes |
+| h264_amf | Failed, exit -1313558101 | 0.19 s | 0 bytes |
+| libopenh264 | Success | 10.20 s | 835,421 bytes |
+| h264_mf | Success | 10.22 s | 2,383,470 bytes |
 
-Safari reported zero decode errors in all supplied logs. FFmpeg warned that it had too few initial frames to estimate the input rate; streaming continued. The owner saw the cursor and described slight blur and a small acceptable delay on the initial stream. At 1920 width the picture looked sharper and delay improved, with a little more apparent blur. The Windows encoder looked much worse for both delay and text/video quality to the owner. These are subjective observations; latency was not timed.
+QSV reported: Error creating a MFX session: -9. The current mfx implementation is not supported, try next mfx implementation.
+AMF reported: DLL amfrt64.dll failed to open; Failed to create hardware device context (AMF) : Unknown error occurred.
 
-During the 1920-width stream, Codex sampled total CPU across 16 logical CPUs. FFmpeg averaged 2.46% and peaked at 3.66% over 9 active samples. H264Spike averaged 0.18% and peaked at 0.78% over 10 samples. No established TCP endpoints for FFmpeg were observed during that sample. This was a limited observation, not a full security audit.
+The owner viewed the NVENC sample. They could not reliably compare its quality with the earlier phone stream and thought the difference might be due to display size. No firm quality ranking was established. The temporary recordings and their folder were deleted after review.
 
-After Disconnect, no test FFmpeg process remained. After Ctrl+C, the listener and test FFmpeg process were both absent. The command wrapper returned exit code 1 on Ctrl+C, so a clean application exit code was not verified. No code fixes were made.
+NVENC worked for local recording. Live streaming quality and latency for this LGPL build were not tested. No administrator access, firewall changes, or merges were used.
 For each task Codex reports: branch and commit, what changed and why, what was tested and the results,
 what is still untested, and any approvals needed from the owner.
 
