@@ -64,6 +64,9 @@
     e.currentTarget.textContent = collapsed ? 'Show controls' : 'Hide controls';
   };
 
+  // Backup for iOS page zoom on quick repeat taps.
+  document.addEventListener('dblclick', e => e.preventDefault());
+
   new ResizeObserver(layout).observe(stage);
   layout();
 })();

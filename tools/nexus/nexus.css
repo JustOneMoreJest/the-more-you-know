@@ -49,6 +49,9 @@ body.nexus { touch-action: manipulation; -webkit-touch-callout: none; -webkit-us
 
 .nexus-kb { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; }
 
+body.nexus, .nexus-bar, .nexus-bar *, .nexus-toolbar, .nexus-toolbar * { touch-action: manipulation; }
+html { -webkit-text-size-adjust: 100%; }
+
 .nexus-zoom { min-width: 3.2rem; text-align: center; align-self: center; color: var(--text); }
 
 /* Phone held sideways: controls move to a side rail so the desktop gets the full height. */
