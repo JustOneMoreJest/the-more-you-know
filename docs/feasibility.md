@@ -1,0 +1,104 @@
+# Feasibility: GitHub Pages ⇄ Tailscale ⇄ Windows HTTPS/WSS
+
+Status levels: **Planned / In development / Implemented / Tested / Verified**.
+"Tested" = run by the agent in a dev sandbox. "Verified" = run by the owner on real devices.
+
+The spike code is **temporary** and isolated: `companion/spike/` and `tools/nexus/spike.html`
+(not linked from the site). It is not part of the permanent Nexus architecture until reviewed.
+
+## Question
+Can an HTTPS page on GitHub Pages (`https://justonemorejest.github.io`) open a `wss://` connection
+to a Windows app reachable only over Tailscale, from iPhone Safari on mobile data?
+
+## Spike design
+- ASP.NET Core (net8.0, unelevated) listens on the **Tailscale IP only** with a `tailscale cert` certificate.
+- `/ws` accepts a WebSocket only if the `Origin` is the Pages origin **and** a per-run random token matches.
+- Messages: text → echoed back (round-trip time shown); `stream:start` → ~10 fps generated BMP frames.
+- No input, capture, or persistent credentials. No secrets in the repo; the token is printed on the PC at startup.
+
+## Results so far
+
+| Check | Status | Notes |
+|---|---|---|
+| Spike builds (.NET SDK 11, targeting net8.0) | Tested (Linux sandbox) | |
+| WSS with a self-signed cert: echo + 12 frames in ~1.2 s, valid BMP | Tested (Linux sandbox) | Node client, not a browser |
+| Wrong `Origin` rejected (403) | Tested (Linux sandbox) | |
+| Wrong token rejected (403) | Tested (Linux sandbox) | |
+| Pages enabled from `main` `/`, HTTPS enforced | Verified via GitHub API | Legacy build type |
+| Tailscale cert for `*.ts.net` is issued by Let's Encrypt | Documented by Tailscale, **not yet tested** | Requires MagicDNS + HTTPS enabled |
+| Windows companion runs on owner's PC | **Not yet verified** | |
+| Safari (Wi-Fi) → spike | **Not yet verified** | |
+| Safari (mobile data) → spike | **Not yet verified** | Primary question |
+| Drop and reconnect | **Not yet verified** | |
+| VPN coexistence on iPhone | **Not yet verified** | iOS allows one active VPN at a time |
+
+## Known limitations / risks
+- The BMP stream is for connectivity only; it says nothing about real desktop-capture performance.
+- Browsers hide WebSocket error details, so failures need diagnosing from the PC log and the on-page log.
+- Safari treats `wss://` to a `*.ts.net` name as ordinary HTTPS. It should be fine with a real certificate,
+  but this is unconfirmed on iOS.
+- A Windows Firewall prompt may appear for `dotnet.exe`. Allow only the network profile Tailscale uses.
+- The spike is not an authentication design. The token only protects the test.
+
+## WebRTC library evaluation (not yet decided; WebSocket remains the fallback)
+
+| Option | Language | Licence | Activity | Notes |
+|---|---|---|---|---|
+| SIPSorcery | C# | BSD-3 **plus** an additional geographic use restriction | Active | **Not selected** pending owner decision |
+| MixedReality-WebRTC | C# | MIT | Archived 2022 | Rejected |
+| Pion (`pion/webrtc`) | Go | MIT | Very active | Mature. Companion would be Go, not C#. |
+| webrtc-rs | Rust | Apache-2.0 | Active | Younger; Rust companion |
+| aiortc | Python | BSD-3 | Active | Packaging/perf poor for desktop capture |
+
+Open questions before choosing:
+- Can a C# companion drive a Pion or webrtc-rs sidecar process? That adds complexity.
+- Is H.264 hardware encode reachable from the chosen stack?
+- Is a plain WebSocket + WebCodecs (H.264 over WSS) good enough? It would avoid WebRTC entirely.
+  The spike can be extended to measure this.
+
+I have only checked licence and activity from GitHub metadata. I have not tested any of these for streaming.
+
+## Owner checklist (manual steps)
+
+### 1. Check Windows and .NET
+Open **PowerShell** (no admin needed) and run:
+```powershell
+winver                 # opens a dialog: note the Windows version/build
+dotnet --list-sdks     # lists installed SDKs
+```
+If `dotnet` is not found, install the **.NET 8 SDK** (free) from https://dotnet.microsoft.com/download/dotnet/8.0.
+Any SDK 8 or newer works. Send me the Windows version and the SDK list.
+
+### 2. Tailscale network
+1. Install Tailscale on the PC (https://tailscale.com/download) and sign in. The free Personal plan is enough.
+2. Install **Tailscale** from the App Store on the iPhone and sign in with the same account.
+   Note: iOS allows only one VPN active at a time. If you use another VPN, turn it off for this test.
+3. Open https://login.tailscale.com/admin/dns:
+   - Confirm **MagicDNS** is enabled.
+   - Under **HTTPS Certificates**, click **Enable HTTPS** (acknowledge that your machine names appear in public certificate logs).
+4. On the PC, in PowerShell: `tailscale status` shows both devices. Note the PC's full name
+   (`pcname.tailXXXX.ts.net`) and its IP (`tailscale ip -4`).
+
+### 3. Get the certificate (PC)
+```powershell
+mkdir $HOME\nexus-spike ; cd $HOME\nexus-spike
+tailscale cert --cert-file pc.crt --key-file pc.key pcname.tailXXXX.ts.net
+```
+Keep `pc.key` **private**. Never commit it. It must not be put in the repo.
+
+### 4. Run the spike (PC)
+```powershell
+cd <repo>\companion\spike
+dotnet run -- --cert $HOME\nexus-spike\pc.crt --key $HOME\nexus-spike\pc.key --bind <tailscale-ip> --port 8443
+```
+Note the printed **Session token**. Allow the Windows Firewall prompt on the Private network only, if asked.
+If the prompt doesn't appear and the phone can't connect, tell me. I'll give you a scoped firewall rule.
+
+### 5. Test from the iPhone
+1. Confirm Tailscale is connected on the phone.
+2. Open `https://justonemorejest.github.io/the-more-you-know/tools/nexus/spike.html`.
+   This only works after the spike page is merged to `main`. Until then, tell me and we'll handle it.
+3. Enter `pcname.tailXXXX.ts.net:8443` and the token. Tap **Connect**, **Send echo test**, **Start image stream**.
+4. Repeat with Wi-Fi turned off (mobile data), then turn Tailscale off and on, and use Connect again to test recovery.
+5. Report: connected or not, the echo round-trip time, the fps shown, and any log errors.
+   Also note the on-screen log text and the PC console output.
