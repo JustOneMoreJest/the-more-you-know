@@ -59,6 +59,33 @@ The Windows runtime behaviour was tested by the owner/Codex, not by this review.
 - Not yet explained: one abnormal close (1006), likely during network/VPN switching. Mobile-data metrics were
   not recorded separately.
 
+## Desktop capture baseline (`companion/capture-spike`, JPEG over WSS)
+
+Run by Codex on the owner's Windows PC with the owner's iPhone Safari. Figures are owner/Codex-reported
+(details in `docs/HANDOFF.md`). The spike is view-only and temporary.
+
+| Setting (width / quality / target fps) | Network | Phone fps | KB/frame | PC capture + encode |
+|---|---|---|---|---|
+| 1280 / 60 / 10 | Wi-Fi | 9.2-9.4 | 72 | ~36 ms |
+| 1280 / 60 / 10 | Mobile data | 7.8 | 72 | ~36 ms |
+| 960 / 50 / 15 | Wi-Fi | 12.9 | 42-52 | 35-40 ms |
+| 1920 / 70 / 10 | Wi-Fi | 9.2-9.4 | 165-219 | 30-32 ms |
+
+Approximate bandwidth: about 3 Mbps (960), 5 Mbps (1280), 12-15 Mbps (1920) at ~9 fps.
+
+Findings:
+- Full-frame JPEG over WSS is a workable baseline: low added delay (owner watched YouTube side by side with the
+  monitor and judged the delay small and acceptable). It is bandwidth-heavy, so 1920 is impractical on mobile data.
+- Achieved fps sits a little below target (about 9.3 of 10). Not yet investigated.
+- Server CPU was low (peak 1.4%, average 0.3% over 90 s across 16 logical CPUs), but the sample included idle time.
+- The one-viewer limit works (HTTP 409 for a second connection).
+
+Not verified: cause of several code 1006 failures on mobile data before a successful retry; text readability on the
+phone; cursor capture (GDI does not capture it); protected or hardware-overlay content; a clean application exit code
+after Ctrl+C; CPU use during sustained streaming.
+
+Next candidates: H.264 over WebSocket with WebCodecs, and WebRTC with a permissively licensed library.
+
 ## Known limitations / risks
 - The BMP stream is for connectivity only; it says nothing about real desktop-capture performance.
 - Browsers hide WebSocket error details, so failures need diagnosing from the PC log and the on-page log.
