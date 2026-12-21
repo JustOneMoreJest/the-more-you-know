@@ -1,4 +1,4 @@
-body.nexus { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+body.nexus { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
 
 .nexus-bar {
   display: flex;
