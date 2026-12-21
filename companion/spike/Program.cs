@@ -27,7 +27,7 @@ builder.WebHost.ConfigureKestrel(k =>
     k.Listen(System.Net.IPAddress.Parse(bind), port, o =>
     {
         if (certPath != null && keyPath != null)
-            o.UseHttps(X509Certificate2.CreateFromPemFile(certPath, keyPath));
+            o.UseHttps(LoadCertificate(certPath, keyPath));
         else
             Console.WriteLine("WARNING: no --cert/--key given; serving plain HTTP/WS (local testing only).");
     });
@@ -57,6 +57,20 @@ Console.WriteLine($"Session token: {token}");
 Console.WriteLine($"Allowed origins: {string.Join(", ", allowedOrigins)}");
 app.Run();
 
+static X509Certificate2 LoadCertificate(string certPath, string keyPath)
+{
+    var certificate = X509Certificate2.CreateFromPemFile(certPath, keyPath);
+    if (!OperatingSystem.IsWindows()) return certificate;
+
+    // Schannel cannot use the ephemeral key created by the PEM loader.
+    using (certificate)
+    {
+        var pfx = certificate.Export(X509ContentType.Pkcs12);
+        try { return new X509Certificate2(pfx); }
+        finally { CryptographicOperations.ZeroMemory(pfx); }
+    }
+}
+
 static async Task HandleAsync(WebSocket ws, CancellationToken ct)
 {
     CancellationTokenSource? streamCts = null;
@@ -67,7 +81,11 @@ static async Task HandleAsync(WebSocket ws, CancellationToken ct)
         while (ws.State == WebSocketState.Open)
         {
             var r = await ws.ReceiveAsync(buf, ct);
-            if (r.MessageType == WebSocketMessageType.Close) break;
+            if (r.MessageType == WebSocketMessageType.Close)
+            {
+                await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Closed", ct);
+                break;
+            }
             if (r.MessageType != WebSocketMessageType.Text || !r.EndOfMessage) continue;
             var msg = Encoding.UTF8.GetString(buf, 0, r.Count);
 
