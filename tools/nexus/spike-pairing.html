@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!-- TEMPORARY pairing/sign-in test page. Not linked from the site; not part of permanent Nexus. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Nexus pairing test</title>
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 1rem; max-width: 40rem; touch-action: manipulation; }
+  input, button { font: inherit; padding: .6rem; margin: .25rem 0; width: 100%; box-sizing: border-box; }
+  #log { background: #111; color: #0f0; padding: .5rem; height: 14rem; overflow: auto; white-space: pre-wrap; font: 13px monospace; }
+</style>
+</head>
+<body>
+<h1>Nexus pairing test</h1>
+<p>Temporary test of pairing and sign-in only. No video, no control.</p>
+<label>Host (e.g. mypc.tail1234.ts.net:8443)<input id="host" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<label>Pairing code (from the PC, e.g. 1234-5678)<input id="code" inputmode="numeric" autocomplete="off"></label>
+<label>Name for this phone<input id="name" value="My iPhone" autocomplete="off"></label>
+<button id="pair">Pair with a code</button>
+<button id="signin">Sign in (use saved pairing)</button>
+<button id="close" disabled>Disconnect</button>
+<button id="forget">Forget saved pairing on this phone</button>
+<p id="status" role="status">Not connected. Saved pairing: none</p>
+<div id="log" aria-live="polite"></div>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'nexus-test-device';
+let ws = null;
+const log = m => { $('log').textContent += new Date().toISOString().slice(11, 23) + ' ' + m + '\n'; $('log').scrollTop = 1e9; };
+const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
+const refresh = () => { const s = saved(); $('status').textContent = (ws ? 'Connected. ' : 'Not connected. ') + 'Saved pairing: ' + (s ? s.deviceId : 'none'); $('close').disabled = !ws; };
+
+function open(firstMessage, onReply) {
+  if (ws) { log('Already connected'); return; }
+  const host = $('host').value.trim();
+  if (!/^[A-Za-z0-9.\-]+(:\d{1,5})?$/.test(host)) { log('Host looks wrong'); return; }
+  const url = 'wss://' + host + '/ws';
+  log('Connecting to ' + url);
+  const t0 = performance.now();
+  ws = new WebSocket(url);
+  ws.onopen = () => { log('Open after ' + Math.round(performance.now() - t0) + ' ms; sending ' + firstMessage.type); ws.send(JSON.stringify(firstMessage)); refresh(); };
+  ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch { log('Unreadable reply'); return; }
+    // Never print the device secret.
+    log('Reply: ' + m.type + (m.reason ? ' (' + m.reason + ')' : '') + (m.device ? ' device=' + m.device : ''));
+    onReply(m);
+  };
+  ws.onclose = e => { log('Closed code=' + e.code + ' reason="' + e.reason + '" clean=' + e.wasClean); ws = null; refresh(); };
+  ws.onerror = () => log('Connection error (see Codex notes: certificate, Tailscale, host name)');
+}
+
+$('pair').onclick = () => open({ type: 'pair', code: $('code').value.trim(), name: $('name').value.trim() || 'Phone' }, m => {
+  if (m.type === 'paired') { localStorage.setItem(KEY, JSON.stringify({ deviceId: m.deviceId, secret: m.secret })); log('Saved pairing on this phone: ' + m.deviceId); refresh(); }
+});
+$('signin').onclick = () => {
+  const s = saved();
+  if (!s) { log('No saved pairing. Pair first.'); return; }
+  open({ type: 'auth', secret: s.secret }, () => {});
+};
+$('close').onclick = () => { if (ws) ws.close(1000, 'User disconnect'); };
+$('forget').onclick = () => { localStorage.removeItem(KEY); log('Forgot saved pairing'); refresh(); };
+refresh();
+</script>
+</body>
+</html>
