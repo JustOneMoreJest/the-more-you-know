@@ -19,23 +19,20 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `video-stream`; the test page must be on `main` first, the owner approves that)
+Status: **ready for Codex** (branch `fps-test`; settings only, no code changes)
 
-Goal: first real **video** test: `NexusCompanion serve` captures the desktop with ffmpeg (OpenH264 by default), and the iPhone shows it. View only; no input.
-Copilot ran 37 tests on Linux with a fake encoder. The real ffmpeg capture (`gdigrab`), the encoder, and the iPhone decoding have never run together in the companion.
-Phone page: https://justonemorejest.github.io/the-more-you-know/tools/nexus/spike-video.html (temporary, unlinked). Pair first on `spike-pairing.html` (the saved pairing is shared).
-Protocol: after sign-in the phone sends `{"type":"video","action":"start"|"stop"}`; the PC replies `{"type":"video","state":...}` and sends binary frames `[1=keyframe|0] + H.264 Annex B`.
+Goal: find out whether a higher frame rate makes the mouse cursor and motion smoother on the iPhone. The cursor is drawn into the video, so it moves only as smoothly as the frame rate (15 fps today). Use the same video page as before.
 
-Steps for Codex (no admin needed; do not change PATH or firewall):
-1. `git fetch origin && git checkout video-stream && git pull`; `cd companion` then `dotnet test Nexus.Companion.Tests`. Report counts.
-2. Use the existing real config (Tailscale address, cert, LGPL ffmpeg, `Encoder` = `libopenh264`). `dotnet run -- serve`. Expect the Listening line to say `video: libopenh264 1280px 15 fps`. If it says "video disabled", report the warnings.
-3. Owner: on the iPhone open the video page (`?v=1` if cached), enter the host, tap Sign in, then Start video. Report: does the desktop appear, the codec line, decoded fps and kbps lines, any DECODER ERROR, and whether the mouse pointer shows. Let it run 5 minutes while the owner scrolls a page and plays a YouTube video on the PC.
-4. Watch the PC: CPU usage of ffmpeg and NexusCompanion (Task Manager), and the `Video ended (frames sent=…, dropped=…)` log line after Stop video.
-5. Stop video then Start video again (twice). Then press the hotkey Ctrl+Alt+Shift+D while video runs: video must stop and the phone must show the close. Confirm no `ffmpeg` process remains afterwards.
-6. Kill test (ask the owner first): while video runs, end the `ffmpeg` process from Task Manager. Expect the phone to show `Video error (VideoEnded)` and the companion to keep running; Start video must work again.
-7. Repeat the video test once with `"Encoder": "h264_nvenc"`; report whether the start-up decoder error from the earlier spike still happens. Restore the setting afterwards.
-8. Check the log for secrets (none expected) and that `ffmpeg` messages are logged as `[ffmpeg]` warnings. Quit and confirm no leftover process or certificate key file.
-9. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to a new branch `video-stream-results`, and push. Do not merge.
+Steps for Codex (no admin needed; do not change PATH or firewall; no code changes):
+1. `git fetch origin && git checkout fps-test && git pull`. Back up `%LOCALAPPDATA%\NexusCompanion\config.json` to `config.json.bak`.
+2. For each of these four settings, run `dotnet run -- serve` (in `companion\Nexus.Companion`), have the owner open `spike-video.html?v=1` on the iPhone, sign in, Start video, move the mouse and scroll a page for about 1 minute, then Stop and quit. Report for each: decoded fps and kbps lines, decoder errors, and the owner's opinion on cursor smoothness, sharpness and delay.
+   a. `libopenh264`, Fps 15, BitrateKbps 2500 (baseline)
+   b. `libopenh264`, Fps 30, BitrateKbps 4000
+   c. `h264_nvenc`, Fps 30, BitrateKbps 4000
+   d. `h264_nvenc`, Fps 30, BitrateKbps 6000
+3. Note ffmpeg CPU (Task Manager) for each, and whether Dropped frames appear in the `Video ended` log line.
+4. Restore `config.json.bak` (original: libopenh264, 15 fps) and delete the backup. Confirm no leftover ffmpeg or companion process.
+5. Write results below, commit only `docs/HANDOFF.md` to a new branch `fps-test-results`, and push. Do not merge.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
