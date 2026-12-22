@@ -60,3 +60,13 @@ Teach the H.264 spike to use `h264_nvenc` (and `libopenh264`) with the LGPL buil
 
 ### Updated recommendation
 Use **`libopenh264` as the default** (no GPU needed, clean decode, low bandwidth) and **`h264_nvenc` as an optional faster/GPU path** once the first-connect decoder error is understood. Keep user-supplied libx264 as the advanced option. Still to do: tune OpenH264 for sharper text (higher bitrate target, frame-skip setting) and investigate the NVENC start-up error.
+
+## Frame-rate test (iPhone Safari, Codex/owner-reported)
+| Setting | Result |
+|---|---|
+| OpenH264, 15 fps, 2500 kbps | ~15 fps, 0 errors, ffmpeg ~1.8% CPU. Smaller text blurry. |
+| OpenH264, 30 fps, 4000 kbps | ~30 fps, 0 errors, ~3.8% CPU. Smoother cursor, delay felt nearly 1:1. |
+| NVENC, 30 fps, 4000 kbps | Similar to OpenH264 at 30 fps, small text slightly clearer, ~3.1% CPU. |
+| NVENC, 30 fps, 6000 kbps | Owner's favourite, ~3.7% CPU. |
+All runs: 0 frames dropped on the PC. NVENC still shows one start-up decoder error per connection, then recovers.
+New default settings: libopenh264, 30 fps, 4000 kbps (licence-clean). NVENC at 6000 kbps is the optional best-quality choice. Existing config files keep their own values.

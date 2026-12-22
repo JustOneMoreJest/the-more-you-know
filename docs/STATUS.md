@@ -58,3 +58,8 @@ Nothing is removed from the plan; unfinished features stay listed here.
 | Production companion: video streaming (ffmpeg capture + OpenH264/NVENC over the signed-in connection, view only) | Tested (37 tests pass on Linux and Windows; real desktop video to iPhone Safari: OpenH264 ~15 fps, 0 decoder errors, ~2% CPU; NVENC looks clearly sharper but still has one start-up decoder error; restart, hotkey and ffmpeg-kill recovery work; Codex/owner-reported, latency not measured) |
 | Production companion: input | Planned |
 | Temporary spikes in `companion/spike`, `capture-spike`, `h264-spike` | Tested / Verified as spikes only |
+
+## Automated checks
+| Item | Status |
+|---|---|
+| GitHub Actions runs the companion tests on a Windows runner for each PR (`.github/workflows/companion-tests.yml`) | In development (added, not yet seen running) |
