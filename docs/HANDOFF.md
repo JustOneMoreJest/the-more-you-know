@@ -62,20 +62,23 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: fps-test-results. Only this handoff document changed.
+Branch: nexus-live-page-results. Only this handoff document changed.
 
-The owner tested all four settings in Safari on the iPhone and supplied the logs and visual impressions. Codex observed the PC logs and sampled ffmpeg CPU once per second for 60 seconds per run. CPU percentages are normalized across the whole PC. Delay was judged by eye.
+The owner tested the real Nexus page in iPhone Safari. Codex observed the Windows companion logs. The existing configuration used libopenh264 at 1280px and 15 fps. Routine tests were left to Actions as requested.
 
-| Setting | Phone log | ffmpeg CPU average / max | Owner impression |
-|---|---|---|---|
-| A: libopenh264, 15 fps, 2500 kbps | 1,500 frames, about 15 fps, 1,927–2,232 kbps, 0 errors | 1.76% / 3.61% | Cursor looked smoother to the owner, delay good. Titles and subtitles clear, smaller descriptions and comments blurry. |
-| B: libopenh264, 30 fps, 4000 kbps | 3,000 frames, about 30 fps, 423–2,157 kbps, 0 errors | 3.79% / 8.19% | Best so far at this point. Cursor and quality good, delay felt nearly 1:1. Larger words easy to read; zoom may help smaller text. |
-| C: h264_nvenc, 30 fps, 4000 kbps | 3,000 frames, ending at 29.5 fps and 3,930 kbps. One startup decoder error, then recovery. | 3.07% / 5.88% | Similar to B, with small words perhaps a little clearer. |
-| D: h264_nvenc, 30 fps, 6000 kbps | 3,500 frames, ending at 29.6 fps and 5,835 kbps. One startup decoder error, then recovery. The page's error count was cumulative. | 3.70% / 6.84% | Owner's favorite. Everything looked a little better than the other settings. |
+| Check | Result |
+|---|---|
+| Startup | The first start failed because Tailscale was stopped. After the owner connected it, the companion removed the leftover certificate key and listened on the Tailscale address. |
+| Live page | The owner connected with the saved pairing and saw live desktop video. Both portrait and landscape looked fine. The owner did not separately report address-field zoom on focus. |
+| Zoom and Fit | The owner suggested swiping to move the zoomed view around. Fit returns to the whole desktop. The owner would like easier panning while zoomed. |
+| Lock and app switch | After locking for 30 seconds and switching apps, the page prompted Reconnect. |
+| Disconnect and reconnect | The owner estimated less than one second to the first picture. |
+| Wrong pairing code | Safari showed "That code didn't match. Check the code on the PC and try again." The PC logged WrongCode. |
+| Emergency shortcut | Safari showed "The PC disconnected this phone." The PC logged the hotkey and video ending. |
+| Companion stopped and wrong address | Both showed the same reachability message about Tailscale, the companion and the address. The owner restored the correct address and connected. |
+| Revoked pairing | With approval, Codex revoked the test phone. Safari showed "The PC no longer trusts this phone. Pair again." The PC logged an unknown or revoked device. |
 
-The PC reported zero dropped frames in each Video ended event. The two NVIDIA runs each showed a startup decoder failure on the phone. The phone also logged 1006 closes between runs as the server stopped; the cause was not independently established.
-
-The original config was restored byte-for-byte from the backup and the backup was removed. The original setting is libopenh264, 15 fps, 2500 kbps. No companion or ffmpeg process or certificate cleanup marker remained. No code, firewall or PATH changes were made.
+The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited log pattern scan found no apparent secrets; it is not a comprehensive audit. The phone needs pairing again for future use. No code, firewall or PATH changes were made.
 ## Questions for the owner
 
 _(empty)_
