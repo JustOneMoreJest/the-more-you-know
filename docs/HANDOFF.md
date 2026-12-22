@@ -63,21 +63,20 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: emergency-hotkey-results. Only this handoff document changed.
+Branch: video-stream-results. Only this handoff document changed.
 
-Windows automated tests passed, 31 passed, 0 failed, 0 skipped. Codex used the existing real configuration and ran the companion on its Tailscale address without administrator access or firewall changes.
+Windows automated tests passed, 37 passed, 0 failed, 0 skipped. The companion listened on the Tailscale address with libopenh264 at 1280px and 15 fps. The owner tested Safari on the iPhone and supplied the logs and visual observations.
 
 | Check | Result |
 |---|---|
-| Startup | The global Ctrl+Alt+Shift+D shortcut registered. One new Windows key file and the cleanup marker appeared. |
-| Shortcut with no phone | The owner pressed the shortcut from another window. The console reported nobody was connected. |
-| Shortcut with phone | The owner signed in on iPhone. The PC reported disconnecting the phone and Safari showed a clean close 1008 with "Disconnected by the PC". |
-| Sign-in again | The PC confirmed the phone signed in again. |
-| Normal quit | The process and listener stopped, the marker disappeared and the new key file was gone. The expected normal-quit cleanup message was not observed in the captured output or log. |
-| Crash recovery | Codex forcibly stopped only the verified test process. One new key and the marker remained. Restart logged "Removed a certificate key left by an earlier run"; metadata confirmed the old key was gone and a new one appeared. A final normal quit removed the new key and marker. |
+| OpenH264 playback | Safari decoded 4,800 frames at about 15 fps with zero decoder errors. The owner could see the cursor; the split-window picture looked good at phone size, with room for sharper text. Delay was noticeable but small. |
+| CPU | Five-minute whole-PC CPU sampling averaged 1.86% for ffmpeg (26 samples, maximum 2.49%) and 0.03% for NexusCompanion (30 samples, maximum 0.07%). The encoder was not running for every sample. |
+| Restart and emergency shortcut | Repeated stop/start succeeded. The PC logged the hotkey disconnect and Safari reported clean close 1008. No companion ffmpeg child remained. |
+| Encoder stop | Codex stopped only the verified test ffmpeg process. Safari reported VideoEnded; the companion remained running and the phone started video again successfully. |
+| NVIDIA comparison | A separate temporary settings copy selected h264_nvenc. Safari reported one startup decoder failure, then decoded about 14.9 fps with no further errors through 2,800 frames, about 2.48 Mbps. The owner found video and clarity much better, the cursor choppy, and any delay very subtle, nearly 1:1 by eye. Delay was not measured. |
+| Cleanup | The PC logged ffmpeg warnings and video-end events with zero dropped frames. No test ffmpeg process, listener, marker or new key file remained. The temporary settings copy was removed; the original encoder remained libopenh264. |
 
-The 15 original key-file names were still present after testing. No private key contents were read. The log contained both hotkey events. A limited pattern scan found no apparent secrets; this is not a comprehensive secret audit. No code changes were made.
-
+The log contained [ffmpeg] warnings. A limited pattern scan found no apparent secrets; this is not a comprehensive secret audit. No administrator access, firewall changes, installs or code changes were made. The phone also reported a 1006 close during the server switch; its cause was not independently established.
 ## Questions for the owner
 
 _(empty)_
