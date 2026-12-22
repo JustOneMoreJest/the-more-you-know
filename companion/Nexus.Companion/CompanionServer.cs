@@ -19,11 +19,14 @@ namespace Nexus.Companion;
 // WebSocket endpoint /ws. The first message must be one of:
 //   {"type":"pair","code":"1234-5678","name":"My iPhone"}   -> {"type":"paired","deviceId":...,"secret":...}
 //   {"type":"auth","secret":"..."}                          -> {"type":"ready","device":"name"}
-// Anything else closes the connection. After sign-in the connection only idles: no video and no input exist yet.
+// Anything else closes the connection. After sign-in the phone may send {"type":"video","action":"start"|"stop"}; the PC
+// answers {"type":"video","state":"started"|"stopped"|"error","reason":...} and sends H.264 frames as binary messages
+// ([1 = keyframe, else 0] + Annex B access unit). View only: no input exists yet.
 // One phone at a time. Origin must be on the allow-list. Secrets are never logged.
 public sealed class CompanionServer
 {
     const int MaxFirstMessageBytes = 2048;
+    const int MaxCommandBytes = 1024;
     static readonly TimeSpan FirstMessageTimeout = TimeSpan.FromSeconds(10);
 
     readonly CompanionConfig _config;
@@ -35,10 +38,12 @@ public sealed class CompanionServer
     int _active;
     string? _activeDeviceId;
     CancellationTokenSource? _activeCts;
+    readonly VideoSourceFactory? _video;
 
-    public CompanionServer(CompanionConfig config, DeviceStore store, PairingManager pairing, Log log)
+    // video: null means video is unavailable (e.g. ffmpeg missing or not allowed by the settings).
+    public CompanionServer(CompanionConfig config, DeviceStore store, PairingManager pairing, Log log, VideoSourceFactory? video = null)
     {
-        _config = config; _store = store; _pairing = pairing; _log = log;
+        _config = config; _store = store; _pairing = pairing; _log = log; _video = video;
         _origins = new HashSet<string>(config.AllowedOrigins, StringComparer.OrdinalIgnoreCase);
     }
 
@@ -173,7 +178,7 @@ public sealed class CompanionServer
             else { await CloseAsync(ws, WebSocketCloseStatus.InvalidPayloadData, "Unknown message type"); return; }
 
             lock (_lock) _activeDeviceId = device.Id;
-            await IdleUntilClosedAsync(ws, ct);
+            await ConnectedAsync(ws, device, ct);
             _log.Info(ct.IsCancellationRequested ? $"Device '{device.Name}' ({device.Id}) disconnected by the PC" : $"Device '{device.Name}' ({device.Id}) disconnected");
         }
         catch (Exception e) when (e is OperationCanceledException or WebSocketException) { }
@@ -195,15 +200,70 @@ public sealed class CompanionServer
 
     // Cancelling a pending ReceiveAsync aborts the socket without telling the phone why. Instead, when the PC ends the
     // session we send a proper close frame, wait briefly for the phone to answer, then abort if it does not.
-    static async Task IdleUntilClosedAsync(WebSocket ws, CancellationToken ct)
+    async Task ConnectedAsync(WebSocket ws, Device device, CancellationToken ct)
     {
+        using var sendLock = new SemaphoreSlim(1);
+        async ValueTask Send(ReadOnlyMemory<byte> data, WebSocketMessageType type, CancellationToken c)
+        {
+            await sendLock.WaitAsync(c);
+            try { await ws.SendAsync(data, type, true, c); } finally { sendLock.Release(); }
+        }
+        ValueTask SendJson(object o, CancellationToken c) => Send(JsonSerializer.SerializeToUtf8Bytes(o), WebSocketMessageType.Text, c);
+
+        CancellationTokenSource? videoCts = null;
+        Task? videoTask = null;
+
+        async Task StopVideoAsync()
+        {
+            var cts = videoCts; var task = videoTask;
+            videoCts = null; videoTask = null;
+            if (cts == null) return;
+            cts.Cancel();
+            try { await task!; } catch (Exception e) when (e is OperationCanceledException or WebSocketException or ObjectDisposedException) { }
+            cts.Dispose();
+        }
+
+        async Task StartVideoAsync()
+        {
+            if (videoTask is { IsCompleted: true }) await StopVideoAsync(); // the encoder ended by itself earlier
+            if (videoCts != null) { await SendJson(new { type = "video", state = "started" }, ct); return; }
+            if (_video == null) { await SendJson(new { type = "video", state = "error", reason = "VideoUnavailable" }, ct); return; }
+            IVideoSource source;
+            try { source = _video(); }
+            catch (Exception e) when (e is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                _log.Error($"Could not start the video encoder: {e.Message}");
+                await SendJson(new { type = "video", state = "error", reason = "VideoFailed" }, ct);
+                return;
+            }
+            var cts = videoCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            await SendJson(new { type = "video", state = "started" }, ct);
+            _log.Info($"Video started for '{device.Name}' ({device.Id})");
+            videoTask = Task.Run(async () =>
+            {
+                var pump = new VideoPump(source, (frame, c) => Send(frame, WebSocketMessageType.Binary, c));
+                try { await pump.RunAsync(cts.Token); }
+                catch (OperationCanceledException) { }
+                catch (Exception e) when (e is IOException or WebSocketException or ObjectDisposedException or InvalidOperationException)
+                { if (!cts.IsCancellationRequested) _log.Warn($"Video stopped: {e.Message}"); }
+                finally
+                {
+                    source.Dispose();
+                    _log.Info($"Video ended (frames sent={pump.Frames}, dropped={pump.Dropped})");
+                }
+                // The encoder ended by itself (e.g. ffmpeg crashed): tell the phone.
+                if (!cts.IsCancellationRequested)
+                    try { await SendJson(new { type = "video", state = "error", reason = "VideoEnded" }, ct); } catch (Exception e) when (e is OperationCanceledException or WebSocketException) { }
+            });
+        }
+
         using var reg = ct.Register(() => _ = Task.Run(async () =>
         {
             await CloseAsync(ws, WebSocketCloseStatus.PolicyViolation, "Disconnected by the PC");
             await Task.Delay(2000);
             try { ws.Abort(); } catch (ObjectDisposedException) { }
         }));
-        var buf = new byte[1024];
+        var buf = new byte[MaxCommandBytes + 1];
         try
         {
             while (ws.State is WebSocketState.Open or WebSocketState.CloseSent)
@@ -215,10 +275,27 @@ public sealed class CompanionServer
                         await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Closed", CancellationToken.None);
                     return;
                 }
-                // Nothing else is accepted yet: no input, no commands.
+                if (ws.State != WebSocketState.Open) continue;
+                if (r.MessageType != WebSocketMessageType.Text || !r.EndOfMessage || r.Count > MaxCommandBytes)
+                { await CloseAsync(ws, WebSocketCloseStatus.InvalidPayloadData, "Expected a small text message"); continue; }
+
+                string? action = null;
+                try
+                {
+                    using var doc = JsonDocument.Parse(buf.AsMemory(0, r.Count));
+                    var root = doc.RootElement;
+                    if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("type", out var t) && t.GetString() == "video"
+                        && root.TryGetProperty("action", out var a) && a.ValueKind == JsonValueKind.String) action = a.GetString();
+                }
+                catch (JsonException) { }
+
+                if (action == "start") await StartVideoAsync();
+                else if (action == "stop") { await StopVideoAsync(); await SendJson(new { type = "video", state = "stopped" }, ct); }
+                else await CloseAsync(ws, WebSocketCloseStatus.InvalidPayloadData, "Unknown command");
             }
         }
-        catch (WebSocketException) { }
+        catch (Exception e) when (e is WebSocketException or OperationCanceledException) { }
+        finally { await StopVideoAsync(); }
     }
 
     static Task SendAsync(WebSocket ws, object message, CancellationToken ct) =>
