@@ -24,8 +24,14 @@ Status: **core logic and the PC-side `serve` command implemented and unit-tested
 - Binding rules from the config apply (Tailscale/loopback only by default; certificate required unless loopback).
 - Disconnects send a proper WebSocket close ("Disconnected by the PC").
 
+## Phone test results (Codex + owner, Windows, Tailscale TLS, iPhone Safari)
+Pair, sign in, disconnect, revoke and the wrong-code limit (4 x WrongCode, then TooManyAttempts, then NoActiveCode) all behaved as designed.
+Open times: ~255 ms pairing and ~70-80 ms sign-in on Wi-Fi; ~1.1 s pairing and ~450 ms sign-in on mobile data. 31 tests pass on Windows.
+Log scan found no codes or secrets (pattern check only). A new file appeared in the user's Crypto Keys folder after startup (purpose not verified).
+Two unexplained close code 1006 events were seen. The test page keeps the pairing connection open, so "Sign in" right after pairing says "Already connected".
+
 ## Not done yet (planned)
-- Tests over real TLS on Windows and from the iPhone; Nexus page sign-in UI.
+- Nexus page sign-in UI (the temporary `spike-pairing.html` is the only phone client).
 - Panic Lock and a hotkey/tray button for emergency disconnect (the console `disconnect` exists).
 - Logging is basic: pair/sign-in/fail/revoke/disconnect events are logged; no alerting.
 - Certificate key storage policy (the PFX re-import may write the key to the user's key store on Windows).
