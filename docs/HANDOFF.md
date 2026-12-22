@@ -67,28 +67,30 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: companion-windows-check-results. Only this handoff document changed.
+Branch: pairing-phone-results. Only this handoff document changed.
 
-Codex ran the Windows suite using the owner's approval to download the .NET Test SDK and xUnit packages into the workspace. Result: 19 passed, 0 failed, 0 skipped. The first command used an unsupported --source switch and failed before tests ran; the retry used the supported RestoreSources property and passed.
+With owner approval, Codex downloaded the new test dependency into the workspace and ran the Windows suite. 31 passed, 0 failed, 0 skipped. The public pairing page returned HTTP 200.
 
-The temporary config was created with init. With the PC's Tailscale address, the existing LGPL FFmpeg path and h264_nvenc, check reported:
+There was no existing real config or backup. Codex created the real config with the Tailscale address, existing certificate, LGPL FFmpeg and libopenh264. The check reported LGPL, encoder available and "All checks passed" (exit 0). No PATH or firewall changes were made.
 
-    ffmpeg licence: LGPL; selected encoder 'h264_nvenc' available: True
-    All checks passed.
-    Exit code: 0
-
-The actual LGPL executable is in a versioned subfolder of ffmpeg-lgpl. No PATH or firewall changes were made.
+Codex started the server on the Tailscale address with TLS. It reported listening successfully. No firewall prompt was approved. The owner tested Safari on the iPhone and supplied the page log. Codex observed the PC console.
 
 | Check | Result |
 |---|---|
-| BindAddress 0.0.0.0 | Rejected with a warning about exposing the PC to the local network; exit 2. No port was opened. |
-| Older GPL FFmpeg | Reported GPL and refused it by default; exit 2. |
-| libopenh264 | Accepted, exit 0. This differs from the handoff's expected failure: the code explicitly allows it, it is the default encoder, and the installed LGPL build lists it. Clarify the intended expectation before changing code. |
-| Malformed JSON | Printed a readable settings error about an unclosed JSON object or array; exit 1. |
+| Wi-Fi pairing | Paired and saved; open time 255 ms. |
+| Sign-in | Ready reply; successful opens included 69, 76 and 82 ms. |
+| PC list and disconnect | Phone appeared in the list. Safari received clean close 1008 with "Disconnected by the PC". |
+| Revoke | PC reported revoked and disconnected the test device. A later sign-in returned Unauthorized and clean close 1008. |
+| Wrong code | Four WrongCode replies, then TooManyAttempts. The correct code afterward returned NoActiveCode. |
+| Mobile data | New pairing succeeded in 1,079 ms to open; sign-in succeeded in 453 ms to open. |
 
-The companion log was present in the requested local application-data folder. A scan of the log found no token/password assignments or unexpected long hex strings after excluding documented SHA-256 file fingerprints. This is a pattern check, not a guarantee against every possible secret.
+The page keeps the pairing connection open. Tapping Sign in immediately showed "Already connected"; disconnecting first worked. Two earlier unexpected closes showed code 1006. Their cause was not established.
 
-The temporary test config was deleted. The log was left in place. No server was started, no code was changed, and no administrator access or firewall changes were used.
+The log contained pairing, sign-in and revoke events. A pattern scan found no known test pairing codes, secret assignments or unexpected long hex strings after excluding SHA-256 fingerprints. This is not a comprehensive secret audit.
+
+Metadata comparison found one new file under the user's Microsoft Crypto Keys folder after server startup. No private key contents were read or deleted. The timing is consistent with the Windows certificate import, but the file's purpose was not independently verified.
+
+The server quit with exit code 0. No NexusCompanion process or test listener remained. The new real config and log were retained. The final mobile test pairing remains saved; the owner can revoke it from the PC console and clear the phone's saved pairing using the page button.
 For each task Codex reports: branch and commit, what changed and why, what was tested and the results,
 what is still untested, and any approvals needed from the owner.
 
