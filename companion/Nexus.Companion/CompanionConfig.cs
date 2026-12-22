@@ -17,8 +17,8 @@ public sealed class CompanionConfig
     public string? FfmpegPath { get; set; }
     public string Encoder { get; set; } = "libopenh264";
     public int Width { get; set; } = 1280;
-    public int Fps { get; set; } = 15;
-    public int BitrateKbps { get; set; } = 2500;
+    public int Fps { get; set; } = 30;
+    public int BitrateKbps { get; set; } = 4000;
     public List<string> AllowedOrigins { get; set; } = new() { PagesOrigin };
 
     // Off by default. Turn on only if you installed a GPL ffmpeg (for libx264) yourself and accept its licence.

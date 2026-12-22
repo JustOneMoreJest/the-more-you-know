@@ -19,23 +19,9 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `video-stream`; the test page must be on `main` first, the owner approves that)
+None right now. Copilot will write the next one here.
 
-Goal: first real **video** test: `NexusCompanion serve` captures the desktop with ffmpeg (OpenH264 by default), and the iPhone shows it. View only; no input.
-Copilot ran 37 tests on Linux with a fake encoder. The real ffmpeg capture (`gdigrab`), the encoder, and the iPhone decoding have never run together in the companion.
-Phone page: https://justonemorejest.github.io/the-more-you-know/tools/nexus/spike-video.html (temporary, unlinked). Pair first on `spike-pairing.html` (the saved pairing is shared).
-Protocol: after sign-in the phone sends `{"type":"video","action":"start"|"stop"}`; the PC replies `{"type":"video","state":...}` and sends binary frames `[1=keyframe|0] + H.264 Annex B`.
-
-Steps for Codex (no admin needed; do not change PATH or firewall):
-1. `git fetch origin && git checkout video-stream && git pull`; `cd companion` then `dotnet test Nexus.Companion.Tests`. Report counts.
-2. Use the existing real config (Tailscale address, cert, LGPL ffmpeg, `Encoder` = `libopenh264`). `dotnet run -- serve`. Expect the Listening line to say `video: libopenh264 1280px 15 fps`. If it says "video disabled", report the warnings.
-3. Owner: on the iPhone open the video page (`?v=1` if cached), enter the host, tap Sign in, then Start video. Report: does the desktop appear, the codec line, decoded fps and kbps lines, any DECODER ERROR, and whether the mouse pointer shows. Let it run 5 minutes while the owner scrolls a page and plays a YouTube video on the PC.
-4. Watch the PC: CPU usage of ffmpeg and NexusCompanion (Task Manager), and the `Video ended (frames sent=…, dropped=…)` log line after Stop video.
-5. Stop video then Start video again (twice). Then press the hotkey Ctrl+Alt+Shift+D while video runs: video must stop and the phone must show the close. Confirm no `ffmpeg` process remains afterwards.
-6. Kill test (ask the owner first): while video runs, end the `ffmpeg` process from Task Manager. Expect the phone to show `Video error (VideoEnded)` and the companion to keep running; Start video must work again.
-7. Repeat the video test once with `"Encoder": "h264_nvenc"`; report whether the start-up decoder error from the earlier spike still happens. Restore the setting afterwards.
-8. Check the log for secrets (none expected) and that `ffmpeg` messages are logged as `[ffmpeg]` warnings. Quit and confirm no leftover process or certificate key file.
-9. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to a new branch `video-stream-results`, and push. Do not merge.
+Note for Codex: GitHub Actions now runs `dotnet test` on a Windows runner for every PR touching `companion/`. Do not spend time on routine test runs unless a task says so; focus on what Actions cannot do (real screen capture, the GPU, Tailscale, the iPhone, Windows key store).
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
@@ -63,20 +49,20 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: video-stream-results. Only this handoff document changed.
+Branch: fps-test-results. Only this handoff document changed.
 
-Windows automated tests passed, 37 passed, 0 failed, 0 skipped. The companion listened on the Tailscale address with libopenh264 at 1280px and 15 fps. The owner tested Safari on the iPhone and supplied the logs and visual observations.
+The owner tested all four settings in Safari on the iPhone and supplied the logs and visual impressions. Codex observed the PC logs and sampled ffmpeg CPU once per second for 60 seconds per run. CPU percentages are normalized across the whole PC. Delay was judged by eye.
 
-| Check | Result |
-|---|---|
-| OpenH264 playback | Safari decoded 4,800 frames at about 15 fps with zero decoder errors. The owner could see the cursor; the split-window picture looked good at phone size, with room for sharper text. Delay was noticeable but small. |
-| CPU | Five-minute whole-PC CPU sampling averaged 1.86% for ffmpeg (26 samples, maximum 2.49%) and 0.03% for NexusCompanion (30 samples, maximum 0.07%). The encoder was not running for every sample. |
-| Restart and emergency shortcut | Repeated stop/start succeeded. The PC logged the hotkey disconnect and Safari reported clean close 1008. No companion ffmpeg child remained. |
-| Encoder stop | Codex stopped only the verified test ffmpeg process. Safari reported VideoEnded; the companion remained running and the phone started video again successfully. |
-| NVIDIA comparison | A separate temporary settings copy selected h264_nvenc. Safari reported one startup decoder failure, then decoded about 14.9 fps with no further errors through 2,800 frames, about 2.48 Mbps. The owner found video and clarity much better, the cursor choppy, and any delay very subtle, nearly 1:1 by eye. Delay was not measured. |
-| Cleanup | The PC logged ffmpeg warnings and video-end events with zero dropped frames. No test ffmpeg process, listener, marker or new key file remained. The temporary settings copy was removed; the original encoder remained libopenh264. |
+| Setting | Phone log | ffmpeg CPU average / max | Owner impression |
+|---|---|---|---|
+| A: libopenh264, 15 fps, 2500 kbps | 1,500 frames, about 15 fps, 1,927–2,232 kbps, 0 errors | 1.76% / 3.61% | Cursor looked smoother to the owner, delay good. Titles and subtitles clear, smaller descriptions and comments blurry. |
+| B: libopenh264, 30 fps, 4000 kbps | 3,000 frames, about 30 fps, 423–2,157 kbps, 0 errors | 3.79% / 8.19% | Best so far at this point. Cursor and quality good, delay felt nearly 1:1. Larger words easy to read; zoom may help smaller text. |
+| C: h264_nvenc, 30 fps, 4000 kbps | 3,000 frames, ending at 29.5 fps and 3,930 kbps. One startup decoder error, then recovery. | 3.07% / 5.88% | Similar to B, with small words perhaps a little clearer. |
+| D: h264_nvenc, 30 fps, 6000 kbps | 3,500 frames, ending at 29.6 fps and 5,835 kbps. One startup decoder error, then recovery. The page's error count was cumulative. | 3.70% / 6.84% | Owner's favorite. Everything looked a little better than the other settings. |
 
-The log contained [ffmpeg] warnings. A limited pattern scan found no apparent secrets; this is not a comprehensive secret audit. No administrator access, firewall changes, installs or code changes were made. The phone also reported a 1006 close during the server switch; its cause was not independently established.
+The PC reported zero dropped frames in each Video ended event. The two NVIDIA runs each showed a startup decoder failure on the phone. The phone also logged 1006 closes between runs as the server stopped; the cause was not independently established.
+
+The original config was restored byte-for-byte from the backup and the backup was removed. The original setting is libopenh264, 15 fps, 2500 kbps. No companion or ffmpeg process or certificate cleanup marker remained. No code, firewall or PATH changes were made.
 ## Questions for the owner
 
 _(empty)_
