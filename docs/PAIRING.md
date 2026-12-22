@@ -34,7 +34,7 @@ Two unexplained close code 1006 events were seen. The test page keeps the pairin
 - Nexus page sign-in UI (the temporary `spike-pairing.html` is the only phone client).
 - Panic Lock and a hotkey/tray button for emergency disconnect (the console `disconnect` exists).
 - Logging is basic: pair/sign-in/fail/revoke/disconnect events are logged; no alerting.
-- Certificate key storage policy (the PFX re-import may write the key to the user's key store on Windows).
+- Windows certificate key cleanup is written (owner decision: remove on stop, clean leftovers at next start) but untested on Windows: the key's name is saved in `cert-key.marker`, deleted on quit, and deleted at next start after a crash.
 - Binding the device secret to the browser (it is a bearer secret), per-device permissions, and where the iPhone stores the secret
   (the Pages site must stay free of third-party scripts).
 - Rate limiting of sign-in attempts per address (secrets are 256-bit so guessing is not feasible; pairing is limited per code).

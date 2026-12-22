@@ -20,10 +20,12 @@ static class Serve
         if (config.CertPath == null && !loopback)
         { log.Error("CertPath and KeyPath are required unless BindAddress is 127.0.0.1. Phones need HTTPS (wss) to connect."); return 2; }
 
+        if (CertKeyCleanup.DeleteRecorded(CertKeyCleanup.MarkerPath, log.Warn)) log.Info("Removed a certificate key left by an earlier run");
         X509Certificate2? cert = null;
         try { if (config.CertPath != null) cert = CompanionServer.LoadCertificate(config.CertPath, config.KeyPath!); }
         catch (Exception e) when (e is System.Security.Cryptography.CryptographicException or IOException or ArgumentException)
         { log.Error($"Could not load the certificate: {e.Message}"); return 2; }
+        if (cert != null) CertKeyCleanup.Record(cert, CertKeyCleanup.MarkerPath);
 
         var store = new DeviceStore(Path.Combine(CompanionConfig.DefaultDirectory, "devices.json"));
         var pairing = new PairingManager(store);
@@ -68,6 +70,11 @@ static class Serve
         }
 
         await app.StopAsync();
+        if (cert != null)
+        {
+            cert.Dispose();
+            if (CertKeyCleanup.DeleteRecorded(CertKeyCleanup.MarkerPath, log.Warn)) log.Info("Removed the temporary certificate key");
+        }
         return 0;
     }
 }
