@@ -5,7 +5,7 @@ using Nexus.Companion;
 //
 //   NexusCompanion init  [--config <path>]   write a default settings file
 //   NexusCompanion check [--config <path>]   validate settings and inspect ffmpeg
-//   NexusCompanion serve [--config <path>]   run the pairing/sign-in server (no video or input yet)
+//   NexusCompanion serve [--config <path>]   run the pairing, sign-in and video server (no input yet)
 static string? Arg(string[] a, string name) { var i = Array.IndexOf(a, name); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
 
 var command = args.FirstOrDefault() ?? "help";

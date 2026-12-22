@@ -7,7 +7,7 @@
 <title>Nexus | The More You Know</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../../assets/css/site.css?v=4">
-<link rel="stylesheet" href="nexus.css?v=4">
+<link rel="stylesheet" href="nexus.css?v=5">
 </head>
 <body class="nexus">
 <header class="nexus-bar">
@@ -16,13 +16,29 @@
   <span id="status" class="nexus-status" role="status">Not connected</span>
 </header>
 
-<main id="stage" class="nexus-stage" aria-label="Remote desktop view">
+<section id="connect" class="nexus-connect" aria-labelledby="connect-title">
+  <h2 id="connect-title">Connect to your PC</h2>
+  <p>Your PC must be on, with the Nexus companion running and Tailscale connected on both devices.</p>
+  <label>PC address <span class="hint">(like mypc.tail1234.ts.net:8443)</span>
+    <input id="host" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="url" autocomplete="off">
+  </label>
+  <button id="btn-connect" type="button" class="primary">Connect</button>
+  <details id="pair-box">
+    <summary>First time? Pair this phone</summary>
+    <p>On the PC, type <code>pair</code> in the companion window. It shows an 8-digit code that works once for 5 minutes.</p>
+    <label>Pairing code <input id="code" inputmode="numeric" autocomplete="off" placeholder="1234-5678"></label>
+    <label>Name for this phone <input id="devname" value="My iPhone" autocomplete="off" maxlength="40"></label>
+    <button id="btn-pair" type="button">Pair with code</button>
+  </details>
+  <p id="connect-msg" class="msg" role="alert"></p>
+  <button id="btn-forget" type="button" class="link" hidden>Forget this phone's pairing</button>
+</section>
+
+<main id="stage" class="nexus-stage" aria-label="Remote desktop view" hidden>
   <div id="sizer" class="nexus-sizer">
     <div id="surface" class="nexus-surface">
-      <div class="nexus-placeholder">
-        <p><strong>Preview only</strong></p>
-        <p>Remote connection is not built yet. This stands in for a 1920&times;1080 Windows desktop. The controls change the preview only.</p>
-      </div>
+      <canvas id="screen" class="nexus-screen" width="1280" height="720"></canvas>
+      <div id="waiting" class="nexus-placeholder">Waiting for video&hellip;</div>
     </div>
   </div>
 </main>
@@ -41,6 +57,7 @@
     <button id="btn-disconnect" type="button" disabled>Disconnect</button>
   </div>
 </nav>
-<script src="nexus.js?v=4"></script>
+<script src="nexus.js?v=5"></script>
+<script src="nexus-connection.js?v=5"></script>
 </body>
 </html>

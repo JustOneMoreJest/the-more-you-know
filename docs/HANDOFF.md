@@ -19,7 +19,20 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-None right now. Copilot will write the next one here.
+Status: **ready for Codex** (branch `nexus-live-page`; the page must be on `main` first, the owner approves that)
+
+Goal: first test of the **real Nexus page** (`tools/nexus/`, assets `?v=5`): connect panel, pairing, sign-in and live video, view only. It replaces the temporary test pages. URL: https://justonemorejest.github.io/the-more-you-know/tools/nexus/?v=5
+Copilot tested it in desktop Chrome on Linux against the real companion with a test-pattern encoder: wrong code message, pairing, live video, zoom, disconnect, reconnect with the saved pairing. Never on a real iPhone or the real PC.
+
+Steps for Codex (no admin needed; do not change PATH or firewall; Actions already runs the routine tests):
+1. `git fetch origin && git checkout nexus-live-page && git pull`. Use the existing real config (suggest `libopenh264`, 30 fps, 4000 kbps, or NVENC 6000). `dotnet run -- serve` in `companion\Nexus.Companion`.
+2. Owner, on the iPhone (Tailscale on): open the page (`?v=5`). Enter the PC address. The old test pairing is reused automatically; if not, type `pair` on the PC and use "First time? Pair this phone".
+3. Report: does the panel look right in portrait and landscape, does Connect reach "Live", is the desktop picture centred and zoom/Fit still work, any text that is unreadable or buttons that are hard to tap, any zoom-on-focus when tapping the address box.
+4. Error messages (owner reads each and says if it is clear): (a) wrong pairing code; (b) turn off the companion and tap Connect; (c) with video running, press Ctrl+Alt+Shift+D on the PC; (d) `revoke` the device then Connect; (e) set a wrong PC address.
+5. Lock the phone for 30 seconds while live, unlock: report what the page shows and whether Reconnect works. Switch to another app and back for 10 seconds: same.
+6. Tap Disconnect, then Reconnect. Report timing from tap to first picture.
+7. Check the log for secrets; quit; confirm no leftover ffmpeg process. Optionally revoke the test device.
+8. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to a new branch `nexus-live-page-results`, and push. Do not merge.
 
 Note for Codex: GitHub Actions now runs `dotnet test` on a Windows runner for every PR touching `companion/`. Do not spend time on routine test runs unless a task says so; focus on what Actions cannot do (real screen capture, the GPU, Tailscale, the iPhone, Windows key store).
 
