@@ -29,10 +29,25 @@ static class Serve
 
         var store = new DeviceStore(Path.Combine(CompanionConfig.DefaultDirectory, "devices.json"));
         var pairing = new PairingManager(store);
-        var server = new CompanionServer(config, store, pairing, log);
+        VideoSourceFactory? video = null;
+        if (config.FfmpegPath == null) log.Warn("FfmpegPath is not set: video is disabled.");
+        else
+        {
+            try
+            {
+                var report = await FfmpegInspector.InspectAsync(config.FfmpegPath);
+                var ffmpegProblems = FfmpegInspector.CheckAgainstConfig(report, config);
+                foreach (var p in ffmpegProblems) log.Warn(p);
+                if (ffmpegProblems.Count == 0) video = () => new FfmpegVideoSource(config, log);
+                else log.Warn("Video is disabled until the ffmpeg problems above are fixed.");
+            }
+            catch (Exception e) when (e is FileNotFoundException or TimeoutException or InvalidOperationException or System.ComponentModel.Win32Exception)
+            { log.Warn($"Could not inspect ffmpeg ({e.Message}): video is disabled."); }
+        }
+        var server = new CompanionServer(config, store, pairing, log, video);
         var app = server.Build(cert);
         await app.StartAsync();
-        log.Info($"Listening on {(cert != null ? "wss" : "ws")}://{config.BindAddress}:{config.Port}/ws (pairing and sign-in only; no video or input yet)");
+        log.Info($"Listening on {(cert != null ? "wss" : "ws")}://{config.BindAddress}:{config.Port}/ws ({(video != null ? $"video: {config.Encoder} {config.Width}px {config.Fps} fps" : "video disabled")}; view only, no input yet)");
         Console.WriteLine("Commands: pair | list | revoke <id> | disconnect | quit");
 
         using var hotkey = EmergencyHotkey.TryStart(() =>

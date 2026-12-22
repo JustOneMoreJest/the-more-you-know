@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<!-- TEMPORARY video test page. Not linked from the site; replaced by the real Nexus page later. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Nexus video test</title>
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 1rem; max-width: 40rem; touch-action: manipulation; }
+  input, button { font: inherit; padding: .6rem; margin: .25rem 0; width: 100%; box-sizing: border-box; }
+  #log { background: #111; color: #0f0; padding: .5rem; height: 10rem; overflow: auto; white-space: pre-wrap; font: 13px monospace; }
+  canvas { width: 100%; background: #222; }
+</style>
+</head>
+<body>
+<h1>Nexus video test</h1>
+<p>Temporary, view only. Pair first on the pairing test page (it saves the pairing on this phone), then sign in here.</p>
+<label>Host (e.g. mypc.tail1234.ts.net:8443)<input id="host" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<button id="signin">Sign in (use saved pairing)</button>
+<button id="video" disabled>Start video</button>
+<button id="close" disabled>Disconnect</button>
+<p id="status" role="status">Not connected.</p>
+<canvas id="screen" width="640" height="360"></canvas>
+<div id="log" aria-live="polite"></div>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'nexus-test-device';
+const canvas = $('screen'), cx = canvas.getContext('2d');
+let ws = null, decoder = null, configuring = false, gotKey = false, streaming = false;
+let received = 0, decoded = 0, bytes = 0, errors = 0, t0 = 0;
+const log = m => { $('log').textContent += new Date().toISOString().slice(11, 23) + ' ' + m + '\n'; $('log').scrollTop = 1e9; };
+const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
+const setUi = () => { $('close').disabled = !ws; $('video').disabled = !ws; $('video').textContent = streaming ? 'Stop video' : 'Start video'; };
+
+// Build the codec string from the stream's own SPS so it always matches what the encoder produced.
+function codecFromKeyframe(u8) {
+  for (let i = 1; i + 7 < u8.length; i++)
+    if (u8[i] === 0 && u8[i + 1] === 0 && u8[i + 2] === 1 && (u8[i + 3] & 0x1f) === 7)
+      return 'avc1.' + [u8[i + 4], u8[i + 5], u8[i + 6]].map(x => x.toString(16).padStart(2, '0')).join('');
+  return null;
+}
+
+async function makeDecoder(codec) {
+  const config = { codec, optimizeForLatency: true };
+  const sup = await VideoDecoder.isConfigSupported(config).catch(() => ({ supported: false }));
+  log(`isConfigSupported(${codec}) = ${sup.supported}`);
+  if (!sup.supported) return null;
+  const d = new VideoDecoder({
+    output: f => {
+      decoded++;
+      if (canvas.width !== f.displayWidth || canvas.height !== f.displayHeight) { canvas.width = f.displayWidth; canvas.height = f.displayHeight; }
+      cx.drawImage(f, 0, 0);
+      f.close();
+      if (decoded % 100 === 0) {
+        const s = (performance.now() - t0) / 1000;
+        log(`decoded=${decoded} ${(decoded / s).toFixed(1)} fps, ${(bytes * 8 / 1000 / s).toFixed(0)} kbps, errors=${errors}`);
+      }
+    },
+    error: e => { errors++; log('DECODER ERROR: ' + e.message); gotKey = false; decoder = null; }
+  });
+  d.configure(config);
+  return d;
+}
+
+async function onFrame(buf) {
+  const u8 = new Uint8Array(buf), key = u8[0] === 1;
+  if (!decoder) {
+    if (!key || configuring) return; // the first keyframe carries the SPS we need
+    configuring = true;
+    const codec = codecFromKeyframe(u8);
+    log('Stream codec: ' + codec);
+    decoder = codec && await makeDecoder(codec);
+    configuring = false;
+    if (!decoder) { log('Cannot decode this stream in this browser.'); return; }
+  }
+  if (decoder.state !== 'configured') return;
+  if (!gotKey && !key) return;
+  gotKey = true;
+  if (received === 0) t0 = performance.now();
+  received++; bytes += u8.length - 1;
+  try { decoder.decode(new EncodedVideoChunk({ type: key ? 'key' : 'delta', timestamp: received * 66667, data: u8.subarray(1) })); }
+  catch (err) { errors++; log('decode() threw: ' + err.message); gotKey = false; }
+}
+
+$('signin').onclick = () => {
+  if (ws) { log('Already connected'); return; }
+  const s = saved();
+  if (!s) { log('No saved pairing. Use the pairing test page first.'); return; }
+  const host = $('host').value.trim();
+  if (!/^[A-Za-z0-9.\-]+(:\d{1,5})?$/.test(host)) { log('Host looks wrong'); return; }
+  if (!('VideoDecoder' in window)) { log('This browser has no WebCodecs VideoDecoder.'); return; }
+  const t = performance.now();
+  try { ws = new WebSocket('wss://' + host + '/ws'); } catch (e) { log('Error: ' + e.message); ws = null; return; }
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { log(`Open after ${Math.round(performance.now() - t)} ms`); ws.send(JSON.stringify({ type: 'auth', secret: s.secret })); };
+  ws.onmessage = e => {
+    if (typeof e.data !== 'string') return onFrame(e.data);
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.type === 'ready') { $('status').textContent = 'Signed in as ' + m.device; log('Reply: ready'); }
+    else if (m.type === 'video') {
+      log(`Video ${m.state}${m.reason ? ' (' + m.reason + ')' : ''}`);
+      streaming = m.state === 'started';
+      if (!streaming) { decoder = null; gotKey = false; }
+      setUi();
+    } else log('Reply: ' + m.type + (m.reason ? ' (' + m.reason + ')' : ''));
+  };
+  ws.onerror = () => log('ERROR (check Tailscale, certificate, origin)');
+  ws.onclose = e => { log(`Closed code=${e.code} reason="${e.reason}"`); ws = null; streaming = false; decoder = null; gotKey = false; $('status').textContent = 'Not connected.'; setUi(); };
+  setUi();
+};
+$('video').onclick = () => {
+  if (!ws) return;
+  if (!streaming) { received = decoded = bytes = 0; gotKey = false; decoder = null; }
+  ws.send(JSON.stringify({ type: 'video', action: streaming ? 'stop' : 'start' }));
+};
+$('close').onclick = () => { if (ws) ws.close(); };
+</script>
+</body>
+</html>

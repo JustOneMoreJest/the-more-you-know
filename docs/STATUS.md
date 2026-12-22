@@ -55,5 +55,6 @@ Nothing is removed from the plan; unfinished features stay listed here.
 | Pairing core: one-time codes, trusted-device store, revoke (`docs/PAIRING.md`) | Implemented (25 tests pass on Linux; no network or UI yet; not run on Windows) |
 | Companion server: pairing + sign-in over WebSocket, console pair/list/revoke/disconnect, revoke kicks live device (`serve`) | Tested (31 tests pass on Linux and Windows; pairing, sign-in, disconnect, revoke and wrong-code limit worked over Tailscale TLS from an iPhone, Codex/owner-reported; 1006 closes unexplained, cert key storage unresolved) |
 | Emergency disconnect (console `disconnect` tested; global hotkey Ctrl+Alt+Shift+D tested on Windows + iPhone (Codex/owner-reported); tray button and Panic Lock not yet) | In development |
-| Production companion: streaming, input | Planned |
+| Production companion: video streaming (ffmpeg capture + OpenH264/NVENC over the signed-in connection, view only) | In development (37 tests pass on Linux with a fake encoder; real capture and iPhone decoding not yet tested together) |
+| Production companion: input | Planned |
 | Temporary spikes in `companion/spike`, `capture-spike`, `h264-spike` | Tested / Verified as spikes only |

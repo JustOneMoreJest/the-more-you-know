@@ -19,22 +19,25 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `emergency-hotkey`)
+Status: **ready for Codex** (branch `video-stream`; the test page must be on `main` first, the owner approves that)
 
-Goal: Windows check of two new things: (1) the emergency-disconnect hotkey **Ctrl+Alt+Shift+D**, and (2) the temporary certificate key cleanup (the key must be deleted when the companion stops, and leftovers deleted at next start). Neither has run on Windows.
+Goal: first real **video** test: `NexusCompanion serve` captures the desktop with ffmpeg (OpenH264 by default), and the iPhone shows it. View only; no input.
+Copilot ran 37 tests on Linux with a fake encoder. The real ffmpeg capture (`gdigrab`), the encoder, and the iPhone decoding have never run together in the companion.
+Phone page: https://justonemorejest.github.io/the-more-you-know/tools/nexus/spike-video.html (temporary, unlinked). Pair first on `spike-pairing.html` (the saved pairing is shared).
+Protocol: after sign-in the phone sends `{"type":"video","action":"start"|"stop"}`; the PC replies `{"type":"video","state":...}` and sends binary frames `[1=keyframe|0] + H.264 Annex B`.
 
 Steps for Codex (no admin needed; do not change PATH or firewall):
-1. `git fetch origin && git checkout emergency-hotkey && git pull`; `cd companion` then `dotnet test Nexus.Companion.Tests`. Report counts.
-2. `cd Nexus.Companion`. Use the existing real config (cert + Tailscale address). Note the files in `%APPDATA%\Microsoft\Crypto\Keys` (names and times) before starting.
-3. `dotnet run -- serve`. Expect the line "Emergency disconnect hotkey: Ctrl+Alt+Shift+D". Report whether a key file appeared and whether `%LOCALAPPDATA%\NexusCompanion\cert-key.marker` exists.
-4. Hotkey with nobody connected: press Ctrl+Alt+Shift+D (with another window focused). Expect "Emergency hotkey: nobody was connected." If Codex cannot press keys, ask the owner.
-5. Owner pairs/signs in from the iPhone test page (`spike-pairing.html?v=2`, `pair` in the console if needed), then presses the hotkey. Expect the phone log `Closed code=1008 reason="Disconnected by the PC"` and a console line. Then confirm the phone can sign in again.
-6. `quit`. Expect "Removed the temporary certificate key" in the log, the marker file gone, and the key file from step 3 gone. Report any key file still left.
-7. Crash test: start `serve` again, then end the process abruptly (Task Manager or `Stop-Process`, ask the owner first). Confirm a key file and marker remain, then start `serve` again: expect "Removed a certificate key left by an earlier run" and the old key file gone. Quit normally.
-8. Check the log has the hotkey events and no secrets. Do not delete anything else.
-9. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to a new branch `emergency-hotkey-results`, and push. Do not merge.
+1. `git fetch origin && git checkout video-stream && git pull`; `cd companion` then `dotnet test Nexus.Companion.Tests`. Report counts.
+2. Use the existing real config (Tailscale address, cert, LGPL ffmpeg, `Encoder` = `libopenh264`). `dotnet run -- serve`. Expect the Listening line to say `video: libopenh264 1280px 15 fps`. If it says "video disabled", report the warnings.
+3. Owner: on the iPhone open the video page (`?v=1` if cached), enter the host, tap Sign in, then Start video. Report: does the desktop appear, the codec line, decoded fps and kbps lines, any DECODER ERROR, and whether the mouse pointer shows. Let it run 5 minutes while the owner scrolls a page and plays a YouTube video on the PC.
+4. Watch the PC: CPU usage of ffmpeg and NexusCompanion (Task Manager), and the `Video ended (frames sent=…, dropped=…)` log line after Stop video.
+5. Stop video then Start video again (twice). Then press the hotkey Ctrl+Alt+Shift+D while video runs: video must stop and the phone must show the close. Confirm no `ffmpeg` process remains afterwards.
+6. Kill test (ask the owner first): while video runs, end the `ffmpeg` process from Task Manager. Expect the phone to show `Video error (VideoEnded)` and the companion to keep running; Start video must work again.
+7. Repeat the video test once with `"Encoder": "h264_nvenc"`; report whether the start-up decoder error from the earlier spike still happens. Restore the setting afterwards.
+8. Check the log for secrets (none expected) and that `ffmpeg` messages are logged as `[ffmpeg]` warnings. Quit and confirm no leftover process or certificate key file.
+9. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to a new branch `video-stream-results`, and push. Do not merge.
 
-## Previous task (done): pairing phone test on branch `pairing-phone-test`
+## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
 
 ## Previous task (done): Windows check on branch `companion-windows-check`
