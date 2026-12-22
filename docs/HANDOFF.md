@@ -63,23 +63,28 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: encoder-compare-results. Only this handoff document changed. The existing LGPL FFmpeg executable matched the previously verified archive. No new downloads were needed. Windows build passed with 0 warnings and 0 errors using a local package source.
+Branch: companion-windows-check-results. Only this handoff document changed.
 
-The owner supplied iPhone Safari logs. Codex observed the PC console. Rates are cumulative averages from the supplied logs. The NVENC runs followed the requested Wi-Fi then mobile-data sequence; the phone logs did not label the networks.
+Codex ran the Windows suite using the owner's approval to download the .NET Test SDK and xUnit packages into the workspace. Result: 19 passed, 0 failed, 0 skipped. The first command used an unsupported --source switch and failed before tests ran; the retry used the supported RestoreSources property and passed.
 
-| Encoder / network | Safari decoded FPS / kbps | Safari errors | PC send FPS / kbps | PC dropped |
-|---|---|---|---|---|
-| h264_nvenc / Wi-Fi | 11.8–14.6 / 2037–2445 | 1 | 14.4–14.9 / 2404–2497 | 0 |
-| h264_nvenc / mobile | 12.2–14.2 / 2145–2401 | 1 additional | 14.4–14.9 / 2404–2487 | 0 |
-| libopenh264 / Wi-Fi | 15.0–15.2 / 824–1243 | 0 | 14.7–15.0 / 793–1240 | 0 |
+The temporary config was created with init. With the PC's Tailscale address, the existing LGPL FFmpeg path and h264_nvenc, check reported:
 
-NVENC reported `DECODER ERROR: Decoder failure` once at the beginning of each connection. Safari then configured the decoder again and continued. The codec was avc1.64001f. OpenH264 used avc1.42c01f. FFmpeg warned that the initial input had too few frames to estimate its rate. OpenH264 also warned that the requested profile changed to UNSPECIFIC and that bitrate cannot be controlled in the selected rate-control modes without enabling frame skip. Its actual bitrate was below the 2500 kbps target.
+    ffmpeg licence: LGPL; selected encoder 'h264_nvenc' available: True
+    All checks passed.
+    Exit code: 0
 
-During NVENC streaming, FFmpeg averaged 1.38% total CPU and peaked at 2.28% over 9 active samples across 16 logical CPUs. H264Spike averaged 0.13%, peak 0.39%, over 10 samples. One matching GPU Video Encode counter sample was 1.2%. During OpenH264 streaming, FFmpeg averaged 1.99%, peak 3.00%, over 9 active samples; H264Spike averaged 0.09%, peak 0.24%, over 10 samples.
+The actual LGPL executable is in a versioned subfolder of ffmpeg-lgpl. No PATH or firewall changes were made.
 
-The owner described NVENC video quality as nice, with smaller chat text still a little blurry. Delay had improved again but remained worse than an earlier comparison. A precise latency was not measured. The owner found OpenH264 very similar to the other streams, with any difference negligible. No separate cursor observation was provided for this run.
+| Check | Result |
+|---|---|
+| BindAddress 0.0.0.0 | Rejected with a warning about exposing the PC to the local network; exit 2. No port was opened. |
+| Older GPL FFmpeg | Reported GPL and refused it by default; exit 2. |
+| libopenh264 | Accepted, exit 0. This differs from the handoff's expected failure: the code explicitly allows it, it is the default encoder, and the installed LGPL build lists it. Clarify the intended expectation before changing code. |
+| Malformed JSON | Printed a readable settings error about an unclosed JSON object or array; exit 1. |
 
-After Disconnect and Ctrl+C, the listener and test FFmpeg process were absent. The command wrapper returned exit code 1 on Ctrl+C, so a clean application exit code was not verified. No code fixes, firewall changes, administrator access or merges were used.
+The companion log was present in the requested local application-data folder. A scan of the log found no token/password assignments or unexpected long hex strings after excluding documented SHA-256 file fingerprints. This is a pattern check, not a guarantee against every possible secret.
+
+The temporary test config was deleted. The log was left in place. No server was started, no code was changed, and no administrator access or firewall changes were used.
 For each task Codex reports: branch and commit, what changed and why, what was tested and the results,
 what is still untested, and any approvals needed from the owner.
 
