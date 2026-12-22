@@ -1,0 +1,73 @@
+using System.Security.Cryptography.X509Certificates;
+using Microsoft.AspNetCore.Builder;
+
+namespace Nexus.Companion;
+
+// The `serve` command: starts the server and reads simple commands from the console.
+static class Serve
+{
+    public static async Task<int> RunAsync(string configPath, Log log)
+    {
+        CompanionConfig config;
+        try { config = CompanionConfig.Load(configPath); }
+        catch (Exception e) when (e is System.Text.Json.JsonException or InvalidDataException or IOException)
+        { log.Error($"Could not read settings '{configPath}': {e.Message}"); return 1; }
+
+        var problems = config.Validate();
+        if (problems.Count > 0) { foreach (var p in problems) log.Warn(p); log.Error("Fix the settings above, then run `check`."); return 2; }
+
+        var loopback = System.Net.IPAddress.IsLoopback(System.Net.IPAddress.Parse(config.BindAddress!));
+        if (config.CertPath == null && !loopback)
+        { log.Error("CertPath and KeyPath are required unless BindAddress is 127.0.0.1. Phones need HTTPS (wss) to connect."); return 2; }
+
+        X509Certificate2? cert = null;
+        try { if (config.CertPath != null) cert = CompanionServer.LoadCertificate(config.CertPath, config.KeyPath!); }
+        catch (Exception e) when (e is System.Security.Cryptography.CryptographicException or IOException or ArgumentException)
+        { log.Error($"Could not load the certificate: {e.Message}"); return 2; }
+
+        var store = new DeviceStore(Path.Combine(CompanionConfig.DefaultDirectory, "devices.json"));
+        var pairing = new PairingManager(store);
+        var server = new CompanionServer(config, store, pairing, log);
+        var app = server.Build(cert);
+        await app.StartAsync();
+        log.Info($"Listening on {(cert != null ? "wss" : "ws")}://{config.BindAddress}:{config.Port}/ws (pairing and sign-in only; no video or input yet)");
+        Console.WriteLine("Commands: pair | list | revoke <id> | disconnect | quit");
+
+        using var quit = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) => { e.Cancel = true; quit.Cancel(); };
+
+        while (!quit.IsCancellationRequested)
+        {
+            var line = await Task.Run(() => Console.ReadLine(), quit.Token).ConfigureAwait(false);
+            if (line == null) break;
+            var parts = line.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0) continue;
+            switch (parts[0].ToLowerInvariant())
+            {
+                case "pair":
+                    // The code is shown only here, never written to the log file.
+                    Console.WriteLine($"Pairing code: {pairing.Start()}  (valid {PairingManager.CodeLifetime.TotalMinutes:0} minutes, one use)");
+                    log.Info("Pairing code started");
+                    break;
+                case "list":
+                    foreach (var d in store.List())
+                        Console.WriteLine($"{d.Id}  {d.Name}  paired {d.PairedAt:yyyy-MM-dd}  last seen {(d.LastSeen?.ToString("yyyy-MM-dd HH:mm") ?? "never")}{(d.Revoked ? "  REVOKED" : "")}");
+                    break;
+                case "revoke":
+                    if (parts.Length < 2) { Console.WriteLine("Usage: revoke <id>"); break; }
+                    var id = parts[1].Trim();
+                    if (store.Revoke(id)) { log.Info($"Device {id} revoked"); server.DisconnectDevice(id); Console.WriteLine("Revoked."); }
+                    else Console.WriteLine("No such active device.");
+                    break;
+                case "disconnect":
+                    Console.WriteLine(server.DisconnectActive() ? "Disconnected." : "Nobody is connected.");
+                    break;
+                case "quit": quit.Cancel(); break;
+                default: Console.WriteLine("Commands: pair | list | revoke <id> | disconnect | quit"); break;
+            }
+        }
+
+        await app.StopAsync();
+        return 0;
+    }
+}
