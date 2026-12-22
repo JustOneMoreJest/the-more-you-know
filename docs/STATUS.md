@@ -57,6 +57,7 @@ Nothing is removed from the plan; unfinished features stay listed here.
 | Emergency disconnect (console `disconnect` tested; global hotkey Ctrl+Alt+Shift+D tested on Windows + iPhone (Codex/owner-reported); tray button and Panic Lock not yet) | In development |
 | Production companion: video streaming (ffmpeg capture + OpenH264/NVENC over the signed-in connection, view only) | Tested (37 tests pass on Linux and Windows; real desktop video to iPhone Safari: OpenH264 ~15 fps, 0 decoder errors, ~2% CPU; NVENC looks clearly sharper but still has one start-up decoder error; restart, hotkey and ffmpeg-kill recovery work; Codex/owner-reported, latency not measured) |
 | Production companion: input | Planned |
+| Nexus page: connect panel, pairing, sign-in, live video (`tools/nexus/`, replaces the test pages) | In development (tested in desktop Chrome on Linux with a test-pattern encoder; not on iPhone or the real PC) |
 | Temporary spikes in `companion/spike`, `capture-spike`, `h264-spike` | Tested / Verified as spikes only |
 
 ## Automated checks

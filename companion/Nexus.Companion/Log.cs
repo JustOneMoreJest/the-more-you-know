@@ -6,7 +6,7 @@ namespace Nexus.Companion;
 public sealed class Log
 {
     const long MaxBytes = 1_000_000;
-    static readonly Regex TokenParam = new(@"(?i)([?&]?(?:t|token|key|secret|password)=)[^&\s""']+", RegexOptions.Compiled);
+    static readonly Regex TokenParam = new(@"(?i)([?&]?\b(?:t|token|key|secret|password)=)[^&\s""']+", RegexOptions.Compiled);
     static readonly Regex LongHex = new(@"(?<!sha256=)\b[0-9a-fA-F]{24,}\b", RegexOptions.Compiled);
 
     readonly string _path;

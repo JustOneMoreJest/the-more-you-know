@@ -70,6 +70,7 @@ public class LogTests
     [Fact] public void File_fingerprints_are_kept() =>
         Assert.Contains("sha256=" + new string('a', 64), Log.Redact("file sha256=" + new string('a', 64)));
 
+    [Fact] public void Words_ending_in_t_are_not_mistaken_for_tokens() => Assert.Equal("Video ended (frames sent=1500, dropped=0)", Log.Redact("Video ended (frames sent=1500, dropped=0)"));
     [Fact] public void Ordinary_text_is_unchanged() => Assert.Equal("CONNECTED from 100.1.2.3", Log.Redact("CONNECTED from 100.1.2.3"));
 }
 

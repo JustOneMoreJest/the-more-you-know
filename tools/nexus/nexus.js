@@ -1,5 +1,5 @@
-// Nexus interface shell: layout and controls only. No networking, no remote input.
-// The surface stands in for a remote desktop of REMOTE_W x REMOTE_H pixels.
+// Nexus interface: layout and view controls. Networking is in nexus-connection.js. No remote input yet.
+// The surface shows the remote desktop scaled to REMOTE_W x REMOTE_H pixels.
 (function () {
   const $ = id => document.getElementById(id);
   const stage = $('stage');
@@ -47,7 +47,6 @@
   $('btn-scroll').onclick = e => {
     const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
     setPressed(e.currentTarget, on);
-    $('status').textContent = on ? 'Not connected (scroll mode on)' : 'Not connected';
   };
 
   $('btn-keyboard').onclick = e => {
