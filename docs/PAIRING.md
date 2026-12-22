@@ -1,6 +1,6 @@
 # Pairing and trusted devices
 
-Status: **core logic implemented and unit-tested (Linux). No network access to it yet.** Not tested on Windows or a phone.
+Status: **core logic and the PC-side `serve` command implemented and unit-tested on Linux (loopback, plain WebSocket).** Not tested on Windows, over TLS/Tailscale, or from a phone. The Nexus web page does not use it yet.
 
 ## Owner decisions
 - Pairing codes last **5 minutes** and work once.
@@ -14,13 +14,26 @@ Status: **core logic implemented and unit-tested (Linux). No network access to i
 5. Device names are stripped of control characters and limited to 40 characters.
 6. `devices.json` is written atomically (temp file then replace).
 
+## Server (`NexusCompanion serve`)
+- Endpoint `/ws`. Origin must be on `AllowedOrigins`. The first message (max 2 KB, 10 s timeout) is either
+  `{"type":"pair","code":"1234-5678","name":"My iPhone"}` or `{"type":"auth","secret":"..."}`. Anything else closes the connection.
+  Secrets travel in the message, not the URL, so they do not appear in URLs or logs.
+- One phone at a time (second gets HTTP 409). After sign-in the connection only idles: no video and no input exist yet.
+- Console commands: `pair` (shows a code on screen only, never logged), `list`, `revoke <id>` (also drops that phone if connected),
+  `disconnect` (emergency disconnect of whoever is connected), `quit`.
+- Binding rules from the config apply (Tailscale/loopback only by default; certificate required unless loopback).
+- Disconnects send a proper WebSocket close ("Disconnected by the PC").
+
 ## Not done yet (planned)
-- `pair`, `devices`, `revoke` commands and the server endpoints that use this logic.
-- Logging of pair/connect/revoke events (the logger already masks secrets).
-- Binding the device secret to the browser (it is currently a bearer secret; the phone must keep it private, and the connection is WSS-only over Tailscale).
-- Per-device permissions (e.g. view-only), device expiry (not wanted for now), Panic Lock.
-- Where the iPhone stores the secret (browser storage is readable by any script on that origin; the Pages site must stay free of third-party scripts).
+- Tests over real TLS on Windows and from the iPhone; Nexus page sign-in UI.
+- Panic Lock and a hotkey/tray button for emergency disconnect (the console `disconnect` exists).
+- Logging is basic: pair/sign-in/fail/revoke/disconnect events are logged; no alerting.
+- Certificate key storage policy (the PFX re-import may write the key to the user's key store on Windows).
+- Binding the device secret to the browser (it is a bearer secret), per-device permissions, and where the iPhone stores the secret
+  (the Pages site must stay free of third-party scripts).
+- Rate limiting of sign-in attempts per address (secrets are 256-bit so guessing is not feasible; pairing is limited per code).
 
 ## Known limits
 - A bearer secret is exposed if the phone's browser storage is compromised. Revoke on loss.
 - File permissions on `devices.json` rely on the default per-user `%LOCALAPPDATA%` folder.
+- While a phone is connected or mid-sign-in, other phones get 409 (a stuck unauthenticated connection blocks for up to 10 s).

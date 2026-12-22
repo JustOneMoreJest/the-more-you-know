@@ -31,13 +31,14 @@ See `docs/STATUS.md`. Networking and streaming feasibility results are in `docs/
 Free-first, GitHub Pages as the main site, unelevated Windows companion, private networking via Tailscale. Nothing is described as working unless it has been tested.
 
 ## Companion foundation (early)
-`companion/Nexus.Companion` is the start of the real Windows app. It currently only reads settings, writes a log and checks ffmpeg. It opens no network port.
+`companion/Nexus.Companion` is the start of the real Windows app. It reads settings, writes a log, checks ffmpeg, and can run a pairing/sign-in server (`serve`). There is no video or remote control yet.
 
 ```
 cd companion/Nexus.Companion
 dotnet run -- init     # writes %LOCALAPPDATA%\NexusCompanion\config.json
 # edit it: BindAddress (your Tailscale 100.x address), FfmpegPath
 dotnet run -- check    # validates settings, reports ffmpeg licence/encoders
+dotnet run -- serve    # pairing/sign-in server; type: pair | list | revoke <id> | disconnect | quit
 cd ..\Nexus.Companion.Tests && dotnet test
 ```
 It refuses non-Tailscale addresses, GPL or nonfree ffmpeg builds, and unknown encoders unless you explicitly opt in. See `docs/ENCODER-LICENSING.md`.

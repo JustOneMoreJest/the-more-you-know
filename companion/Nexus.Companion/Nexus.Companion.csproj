@@ -8,4 +8,7 @@
     <AssemblyName>NexusCompanion</AssemblyName>
     <RootNamespace>Nexus.Companion</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
 </Project>
