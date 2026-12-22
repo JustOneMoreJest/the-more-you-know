@@ -52,5 +52,6 @@ Nothing is removed from the plan; unfinished features stay listed here.
 | Feature | Status |
 |---|---|
 | Production companion (unelevated, .NET): settings file, local logging with secret masking, ffmpeg licence/encoder check (`companion/Nexus.Companion`) | Tested (19 automated tests pass on Linux and on Windows; `check` verified on Windows by Codex/owner) |
-| Production companion: network server, pairing, streaming, input | Planned |
+| Pairing core: one-time codes, trusted-device store, revoke (`docs/PAIRING.md`) | Implemented (25 tests pass on Linux; no network or UI yet; not run on Windows) |
+| Production companion: network server, pairing commands/endpoints, streaming, input | Planned |
 | Temporary spikes in `companion/spike`, `capture-spike`, `h264-spike` | Tested / Verified as spikes only |
