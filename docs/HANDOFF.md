@@ -19,7 +19,30 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `encoder-licensing`)
+Status: **ready for Codex** (branch `encoder-compare`)
+
+Goal: live phone test of the LGPL-safe encoders in `companion/h264-spike`, compared with the libx264 numbers already recorded.
+New in this branch: `--encoder h264_nvenc` and `--encoder libopenh264`. Copilot only tested that the program builds and that the
+AUD-insert filter works on libx264 output on Linux. **The NVENC and OpenH264 arguments have never been run.** Expect bugs; report exact ffmpeg errors.
+The page `tools/nexus/spike-h264.html` is already on Pages, so no page merge is needed. The test program runs from this branch.
+
+Steps for Codex (no admin needed):
+1. `git fetch origin && git checkout encoder-compare && git pull`
+2. `cd companion/h264-spike && dotnet build`. Report the result.
+3. Use the LGPL ffmpeg already in `%USERPROFILE%\ffmpeg-lgpl` (if it was deleted, ask the owner before re-downloading BtbN's `win64-lgpl` release).
+4. Run (reuse the cert in `$HOME\nexus-spike`; renew with `tailscale cert` if expired). Show the owner the session token each time:
+   `dotnet run -- --cert $HOME\nexus-spike\pc.crt --key $HOME\nexus-spike\pc.key --bind <tailscale-ip> --port 8443 --ffmpeg $HOME\ffmpeg-lgpl\bin\ffmpeg.exe --encoder <encoder> --width 1280 --fps 15 --bitrate 2500`
+5. Owner opens https://justonemorejest.github.io/the-more-you-know/tools/nexus/spike-h264.html on the iPhone (Tailscale on), Connect, Start video.
+   If the page cannot decode, record the exact log text. Test `h264_nvenc` first, then `libopenh264`.
+   Use Wi-Fi first; for `h264_nvenc` also try mobile data.
+6. Record for each run: phone log (`decoded fps`, `kbps`, `errors`), PC console (`bitrate`, `dropped`, `send rate`), any ffmpeg warnings or errors,
+   whether the cursor shows, and the owner's plain-words view on text sharpness and delay compared with the earlier libx264 stream.
+   Earlier libx264 at 1280/2500 for reference: 15 fps, about 2.1-2.4 Mbps, 0 dropped, 0 errors, ffmpeg CPU about 2.5%.
+7. Sample CPU for `ffmpeg.exe` and, if easy, GPU "Video Encode" use (Task Manager > Performance > GPU) while streaming something with movement.
+8. Check that Disconnect and Ctrl+C leave no `ffmpeg.exe` running.
+9. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to a new branch `encoder-compare-results`, and push. Do not merge.
+
+## Previous task (done): encoder probe on branch `encoder-licensing`
 
 Goal: find out which **LGPL-safe** H.264 encoders work on the owner's PC, so Nexus does not depend on the GPL-only `libx264`.
 This is a probe only. No code changes, no streaming. See `docs/ENCODER-LICENSING.md` for why.
@@ -42,34 +65,23 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: encoder-results. Only this handoff document changed. No streaming or code changes were performed.
+Branch: encoder-compare-results. Only this handoff document changed. The existing LGPL FFmpeg executable matched the previously verified archive. No new downloads were needed. Windows build passed with 0 warnings and 0 errors using a local package source.
 
-Codex found an NVIDIA GeForce RTX 5060 (driver 32.0.16.2147) and AMD Ryzen 7 5700. There is no Intel CPU or Intel integrated graphics.
+The owner supplied iPhone Safari logs. Codex observed the PC console. Rates are cumulative averages from the supplied logs. The NVENC runs followed the requested Wi-Fi then mobile-data sequence; the phone logs did not label the networks.
 
-The owner approved downloading BtbN's 64-bit LGPL static FFmpeg build. The ZIP matched both the release SHA-256 manifest and GitHub's asset digest. Defender scans of the ZIP and extracted folder reported no matching detections. The executable was unsigned, so this does not establish its publisher identity or prove it harmless. It was kept separate from the existing FFmpeg and PATH was unchanged.
+| Encoder / network | Safari decoded FPS / kbps | Safari errors | PC send FPS / kbps | PC dropped |
+|---|---|---|---|---|
+| h264_nvenc / Wi-Fi | 11.8–14.6 / 2037–2445 | 1 | 14.4–14.9 / 2404–2497 | 0 |
+| h264_nvenc / mobile | 12.2–14.2 / 2145–2401 | 1 additional | 14.4–14.9 / 2404–2487 | 0 |
+| libopenh264 / Wi-Fi | 15.0–15.2 / 824–1243 | 0 | 14.7–15.0 / 793–1240 | 0 |
 
-Version: ffmpeg version n9.1-55-g7b14643730-20261221 Copyright (c) 2000-2026 the FFmpeg developers
+NVENC reported `DECODER ERROR: Decoder failure` once at the beginning of each connection. Safari then configured the decoder again and continued. The codec was avc1.64001f. OpenH264 used avc1.42c01f. FFmpeg warned that the initial input had too few frames to estimate its rate. OpenH264 also warned that the requested profile changed to UNSPECIFIC and that bitrate cannot be controlled in the selected rate-control modes without enabling frame skip. Its actual bitrate was below the 2500 kbps target.
 
-configuration: --prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config --cross-prefix=x86_64-w64-mingw32- --arch=x86_64 --target-os=mingw32 --enable-version3 --disable-debug --disable-w32threads --enable-pthreads --enable-iconv --enable-zlib --enable-libxml2 --enable-libzimg --enable-libvmaf --enable-fontconfig --enable-libharfbuzz --enable-libfreetype --enable-libfribidi --enable-lcms2 --enable-vulkan --enable-libdav1d --enable-libvorbis --enable-librav1e --enable-librsvg --disable-libxcb --disable-xlib --disable-libpulse --enable-gmp --enable-lzma --enable-liblcevc-dec --enable-opencl --enable-amf --enable-libaom --disable-avisynth --enable-chromaprint --disable-libdavs2 --disable-libdvdread --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r --enable-libgme --enable-libkvazaar --enable-libaribb24 --enable-libaribcaption --enable-libass --enable-libbluray --enable-libcurl --enable-libjxl --enable-libmp3lame --enable-libopus --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --enable-libvpx --enable-libwebp --enable-libzmq --enable-lv2 --enable-libvpl --enable-openal --enable-liboapv --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg --enable-libopenmpt --disable-librubberband --enable-schannel --enable-sdl2 --enable-libsnappy --enable-libsoxr --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d --disable-libdrm --enable-vaapi --enable-vapoursynth --disable-libvidstab --enable-libvvenc --disable-whisper --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --disable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs=-lgomp --extra-ldflags=-pthread --extra-ldexeflags= --cc=x86_64-w64-mingw32-gcc --cxx=x86_64-w64-mingw32-g++ --ar=x86_64-w64-mingw32-gcc-ar --ranlib=x86_64-w64-mingw32-gcc-ranlib --nm=x86_64-w64-mingw32-gcc-nm --extra-version=20261221
+During NVENC streaming, FFmpeg averaged 1.38% total CPU and peaked at 2.28% over 9 active samples across 16 logical CPUs. H264Spike averaged 0.13%, peak 0.39%, over 10 samples. One matching GPU Video Encode counter sample was 1.2%. During OpenH264 streaming, FFmpeg averaged 1.99%, peak 3.00%, over 9 active samples; H264Spike averaged 0.09%, peak 0.24%, over 10 samples.
 
-The configuration contained neither --enable-gpl nor --enable-nonfree. The encoder listing included h264_nvenc, h264_qsv, h264_amf, libopenh264 and h264_mf.
+The owner described NVENC video quality as nice, with smaller chat text still a little blurry. Delay had improved again but remained worse than an earlier comparison. A precise latency was not measured. The owner found OpenH264 very similar to the other streams, with any difference negligible. No separate cursor observation was provided for this run.
 
-Codex ran local 10-second desktop captures at 1280 width and 15 FPS, cursor on, yuv420p, 2500k target, with -bf 0. No pixel-format rejection was observed in the successful runs.
-
-| Encoder | Result | Elapsed | File size |
-|---|---|---|---|
-| h264_nvenc | Success | 10.26 s | 1,999,635 bytes |
-| h264_qsv | Failed, exit -1313558101 | 0.20 s | 0 bytes |
-| h264_amf | Failed, exit -1313558101 | 0.19 s | 0 bytes |
-| libopenh264 | Success | 10.20 s | 835,421 bytes |
-| h264_mf | Success | 10.22 s | 2,383,470 bytes |
-
-QSV reported: Error creating a MFX session: -9. The current mfx implementation is not supported, try next mfx implementation.
-AMF reported: DLL amfrt64.dll failed to open; Failed to create hardware device context (AMF) : Unknown error occurred.
-
-The owner viewed the NVENC sample. They could not reliably compare its quality with the earlier phone stream and thought the difference might be due to display size. No firm quality ranking was established. The temporary recordings and their folder were deleted after review.
-
-NVENC worked for local recording. Live streaming quality and latency for this LGPL build were not tested. No administrator access, firewall changes, or merges were used.
+After Disconnect and Ctrl+C, the listener and test FFmpeg process were absent. The command wrapper returned exit code 1 on Ctrl+C, so a clean application exit code was not verified. No code fixes, firewall changes, administrator access or merges were used.
 For each task Codex reports: branch and commit, what changed and why, what was tested and the results,
 what is still untested, and any approvals needed from the owner.
 
