@@ -236,8 +236,7 @@ public sealed class CompanionServer
 
     // Same Windows fix as the spikes: the PEM loader makes an ephemeral key that Schannel rejects,
     // so the certificate is re-imported from PKCS#12.
-    // KNOWN ISSUE: on Windows the re-imported private key may be written to the user's key store (%APPDATA%\Microsoft\Crypto).
-    // The key storage policy for production is still to be decided.
+    // On Windows the re-imported key lives in the user's key store while serving; CertKeyCleanup removes it on shutdown and after a crash.
     public static X509Certificate2 LoadCertificate(string certPath, string keyPath)
     {
         var certificate = X509Certificate2.CreateFromPemFile(certPath, keyPath);
