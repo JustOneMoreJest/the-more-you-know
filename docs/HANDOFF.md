@@ -19,28 +19,32 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `companion-windows-check`)
+Status: **ready for Codex** (branch `pairing-phone-test`; the test page must be merged to `main` first, the owner approves that)
 
-Goal: confirm the new `companion/Nexus.Companion` foundation works on **Windows**. It reads a settings file, writes a log, and inspects ffmpeg. It opens no network port.
-Copilot ran 19 automated tests and the `check` command on Linux only. Never run on Windows.
+Goal: first real test of `NexusCompanion serve` (pairing + sign-in only, no video or control) on **Windows over Tailscale TLS from the iPhone**.
+Copilot ran 31 tests and a smoke test on Linux over plain WebSocket on loopback only. Never run on Windows, with the real certificate, or from a phone.
+Phone page: https://justonemorejest.github.io/the-more-you-know/tools/nexus/spike-pairing.html (temporary, unlinked).
 
 Steps for Codex (no admin needed; do not change PATH or firewall):
-1. `git fetch origin && git checkout companion-windows-check && git pull`
-2. `cd companion` then `dotnet test Nexus.Companion.Tests`. Report passed/failed counts and any failure text.
-3. `cd Nexus.Companion`, then use a **temporary config path** so the owner's real settings are not touched:
-   `dotnet run -- init --config $env:TEMP\nc-test.json`
-4. Edit that file: set `BindAddress` to the PC's Tailscale IP, `FfmpegPath` to `$HOME\ffmpeg-lgpl\bin\ffmpeg.exe`, `Encoder` to `h264_nvenc`.
-   Run `dotnet run -- check --config $env:TEMP\nc-test.json`. Expected: licence LGPL, encoder available, "All checks passed", exit code 0. Report the output.
-5. Negative checks (each should report a problem and exit non-zero; report what happened):
-   a. `BindAddress` = `0.0.0.0`
-   b. `FfmpegPath` = the older GPL ffmpeg in `$HOME\ffmpeg\bin\ffmpeg.exe` (if still present)
-   c. `Encoder` = `libopenh264`
-   d. Corrupt the JSON (delete a brace): it should print a readable error, not a crash.
-6. Confirm the log exists at `%LOCALAPPDATA%\NexusCompanion\companion.log`, and that no session token or password appears in it.
-7. Delete `$env:TEMP\nc-test.json`. Leave the log in place.
-8. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to a new branch `companion-windows-check-results`, and push. Do not merge.
+1. `git fetch origin && git checkout pairing-phone-test && git pull`. Confirm with the owner that the test page is live on Pages (open the URL; the owner may need `?v=2`).
+2. `cd companion` then `dotnet test Nexus.Companion.Tests`. Report counts.
+3. Use the **real** settings path (the test needs the cert), but back up first: if `%LOCALAPPDATA%\NexusCompanion\config.json` exists, copy it to `config.json.bak`.
+   `cd Nexus.Companion && dotnet run -- init` if needed, then set: `BindAddress` = the PC's Tailscale IP, `Port` 8443, `CertPath`/`KeyPath` = `$HOME\nexus-spike\pc.crt`/`pc.key`
+   (renew with `tailscale cert` if expired), `FfmpegPath` = the LGPL ffmpeg, `Encoder` = `libopenh264`. Run `dotnet run -- check`. Report.
+4. `dotnet run -- serve`. Report whether it starts and any certificate error. Report whether Windows shows a firewall prompt (do NOT click Allow without telling the owner; the Tailscale interface may not need it).
+5. Owner, on the iPhone (Tailscale on): open the test page, enter the host (e.g. `mypc.tailXXXX.ts.net:8443`).
+   a. In the PC console type `pair`. Owner types the code on the phone and taps "Pair with a code". Expect: `Reply: paired`, then "Saved pairing".
+   b. Tap "Sign in". Expect `Reply: ready device=<name>`. Report both phone logs and the PC console lines.
+   c. In the PC console type `list` (device appears with last-seen), then `disconnect` while connected. Expect the phone log `Closed code=1008 reason="Disconnected by the PC"`.
+   d. Sign in again, then PC `revoke <id>`: expect the phone to be dropped immediately; then Sign in again: expect `error (Unauthorized)`.
+   e. Wrong code test: PC `pair`, enter a wrong code 5 times: expect `WrongCode` x4 then `TooManyAttempts`; then the correct code must fail (`NoActiveCode`).
+   f. Do (a)-(b) once on mobile data (Wi-Fi off). Report timing (`Open after ... ms`).
+6. Confirm the log `%LOCALAPPDATA%\NexusCompanion\companion.log` shows pair/sign-in/revoke events and contains no pairing code, device secret, or token. (Pairing codes are shown only in the console.)
+7. Check where the certificate key went: does a new file appear in `%APPDATA%\Microsoft\Crypto\RSA` (or similar) after starting `serve`? Report what you find; do not delete anything without asking the owner.
+8. Stop with Ctrl+C or `quit`; confirm no `NexusCompanion` process remains. Restore `config.json.bak` if you made one. Tell the owner the test device can be revoked (`revoke`) and the phone's saved pairing cleared (page button).
+9. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to a new branch `pairing-phone-results`, and push. Do not merge.
 
-## Previous task (done): encoder comparison on branch `encoder-compare`
+## Previous task (done): Windows check on branch `companion-windows-check`
 
 Goal: find out which **LGPL-safe** H.264 encoders work on the owner's PC, so Nexus does not depend on the GPL-only `libx264`.
 This is a probe only. No code changes, no streaming. See `docs/ENCODER-LICENSING.md` for why.
