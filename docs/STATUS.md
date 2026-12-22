@@ -39,7 +39,7 @@ Nothing is removed from the plan; unfinished features stay listed here.
 | Allowed / restricted / prohibited operations | Planned |
 | Suspicious-activity detection | Planned |
 | Emergency disconnect (hold INSERT, configurable) and Panic Lock | Planned |
-| Local security logging | Planned |
+| Local security logging | In development (basic log file with secret masking exists; security events not yet logged) |
 | Face ID / passkeys (optional) | Planned (investigate) |
 
 ## Nexus: file transfers
@@ -51,5 +51,6 @@ Nothing is removed from the plan; unfinished features stay listed here.
 ## Windows companion
 | Feature | Status |
 |---|---|
-| Production companion (unelevated, .NET) | Planned |
+| Production companion (unelevated, .NET): settings file, local logging with secret masking, ffmpeg licence/encoder check (`companion/Nexus.Companion`) | Implemented (19 automated tests pass on Linux; not yet run on Windows) |
+| Production companion: network server, pairing, streaming, input | Planned |
 | Temporary spikes in `companion/spike`, `capture-spike`, `h264-spike` | Tested / Verified as spikes only |
