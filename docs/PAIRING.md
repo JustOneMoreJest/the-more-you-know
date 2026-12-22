@@ -32,7 +32,7 @@ Two unexplained close code 1006 events were seen. The test page keeps the pairin
 
 ## Not done yet (planned)
 - Nexus page sign-in UI (the temporary `spike-pairing.html` is the only phone client).
-- Panic Lock and a hotkey/tray button for emergency disconnect (the console `disconnect` exists).
+- Panic Lock and a tray button (the console `disconnect` and the Ctrl+Alt+Shift+D hotkey exist; the hotkey only disconnects, the phone can sign in again; untested on Windows).
 - Logging is basic: pair/sign-in/fail/revoke/disconnect events are logged; no alerting.
 - Windows certificate key cleanup is written (owner decision: remove on stop, clean leftovers at next start) but untested on Windows: the key's name is saved in `cert-key.marker`, deleted on quit, and deleted at next start after a crash.
 - Binding the device secret to the browser (it is a bearer secret), per-device permissions, and where the iPhone stores the secret

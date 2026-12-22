@@ -19,30 +19,23 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `pairing-phone-test`; the test page must be merged to `main` first, the owner approves that)
+Status: **ready for Codex** (branch `emergency-hotkey`)
 
-Goal: first real test of `NexusCompanion serve` (pairing + sign-in only, no video or control) on **Windows over Tailscale TLS from the iPhone**.
-Copilot ran 31 tests and a smoke test on Linux over plain WebSocket on loopback only. Never run on Windows, with the real certificate, or from a phone.
-Phone page: https://justonemorejest.github.io/the-more-you-know/tools/nexus/spike-pairing.html (temporary, unlinked).
+Goal: Windows check of two new things: (1) the emergency-disconnect hotkey **Ctrl+Alt+Shift+D**, and (2) the temporary certificate key cleanup (the key must be deleted when the companion stops, and leftovers deleted at next start). Neither has run on Windows.
 
 Steps for Codex (no admin needed; do not change PATH or firewall):
-1. `git fetch origin && git checkout pairing-phone-test && git pull`. Confirm with the owner that the test page is live on Pages (open the URL; the owner may need `?v=2`).
-2. `cd companion` then `dotnet test Nexus.Companion.Tests`. Report counts.
-3. Use the **real** settings path (the test needs the cert), but back up first: if `%LOCALAPPDATA%\NexusCompanion\config.json` exists, copy it to `config.json.bak`.
-   `cd Nexus.Companion && dotnet run -- init` if needed, then set: `BindAddress` = the PC's Tailscale IP, `Port` 8443, `CertPath`/`KeyPath` = `$HOME\nexus-spike\pc.crt`/`pc.key`
-   (renew with `tailscale cert` if expired), `FfmpegPath` = the LGPL ffmpeg, `Encoder` = `libopenh264`. Run `dotnet run -- check`. Report.
-4. `dotnet run -- serve`. Report whether it starts and any certificate error. Report whether Windows shows a firewall prompt (do NOT click Allow without telling the owner; the Tailscale interface may not need it).
-5. Owner, on the iPhone (Tailscale on): open the test page, enter the host (e.g. `mypc.tailXXXX.ts.net:8443`).
-   a. In the PC console type `pair`. Owner types the code on the phone and taps "Pair with a code". Expect: `Reply: paired`, then "Saved pairing".
-   b. Tap "Sign in". Expect `Reply: ready device=<name>`. Report both phone logs and the PC console lines.
-   c. In the PC console type `list` (device appears with last-seen), then `disconnect` while connected. Expect the phone log `Closed code=1008 reason="Disconnected by the PC"`.
-   d. Sign in again, then PC `revoke <id>`: expect the phone to be dropped immediately; then Sign in again: expect `error (Unauthorized)`.
-   e. Wrong code test: PC `pair`, enter a wrong code 5 times: expect `WrongCode` x4 then `TooManyAttempts`; then the correct code must fail (`NoActiveCode`).
-   f. Do (a)-(b) once on mobile data (Wi-Fi off). Report timing (`Open after ... ms`).
-6. Confirm the log `%LOCALAPPDATA%\NexusCompanion\companion.log` shows pair/sign-in/revoke events and contains no pairing code, device secret, or token. (Pairing codes are shown only in the console.)
-7. Check where the certificate key went: does a new file appear in `%APPDATA%\Microsoft\Crypto\RSA` (or similar) after starting `serve`? Report what you find; do not delete anything without asking the owner.
-8. Stop with Ctrl+C or `quit`; confirm no `NexusCompanion` process remains. Restore `config.json.bak` if you made one. Tell the owner the test device can be revoked (`revoke`) and the phone's saved pairing cleared (page button).
-9. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to a new branch `pairing-phone-results`, and push. Do not merge.
+1. `git fetch origin && git checkout emergency-hotkey && git pull`; `cd companion` then `dotnet test Nexus.Companion.Tests`. Report counts.
+2. `cd Nexus.Companion`. Use the existing real config (cert + Tailscale address). Note the files in `%APPDATA%\Microsoft\Crypto\Keys` (names and times) before starting.
+3. `dotnet run -- serve`. Expect the line "Emergency disconnect hotkey: Ctrl+Alt+Shift+D". Report whether a key file appeared and whether `%LOCALAPPDATA%\NexusCompanion\cert-key.marker` exists.
+4. Hotkey with nobody connected: press Ctrl+Alt+Shift+D (with another window focused). Expect "Emergency hotkey: nobody was connected." If Codex cannot press keys, ask the owner.
+5. Owner pairs/signs in from the iPhone test page (`spike-pairing.html?v=2`, `pair` in the console if needed), then presses the hotkey. Expect the phone log `Closed code=1008 reason="Disconnected by the PC"` and a console line. Then confirm the phone can sign in again.
+6. `quit`. Expect "Removed the temporary certificate key" in the log, the marker file gone, and the key file from step 3 gone. Report any key file still left.
+7. Crash test: start `serve` again, then end the process abruptly (Task Manager or `Stop-Process`, ask the owner first). Confirm a key file and marker remain, then start `serve` again: expect "Removed a certificate key left by an earlier run" and the old key file gone. Quit normally.
+8. Check the log has the hotkey events and no secrets. Do not delete anything else.
+9. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to a new branch `emergency-hotkey-results`, and push. Do not merge.
+
+## Previous task (done): pairing phone test on branch `pairing-phone-test`
+(Results below under "Results from Codex".)
 
 ## Previous task (done): Windows check on branch `companion-windows-check`
 

@@ -35,6 +35,14 @@ static class Serve
         log.Info($"Listening on {(cert != null ? "wss" : "ws")}://{config.BindAddress}:{config.Port}/ws (pairing and sign-in only; no video or input yet)");
         Console.WriteLine("Commands: pair | list | revoke <id> | disconnect | quit");
 
+        using var hotkey = EmergencyHotkey.TryStart(() =>
+        {
+            var dropped = server.DisconnectActive();
+            log.Warn($"Emergency hotkey pressed ({(dropped ? "phone disconnected" : "nobody was connected")})");
+            Console.WriteLine(dropped ? "Emergency hotkey: phone disconnected." : "Emergency hotkey: nobody was connected.");
+        }, log.Warn);
+        if (hotkey != null) Console.WriteLine($"Emergency disconnect hotkey: {EmergencyHotkey.Description} (works from any window)");
+
         using var quit = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; quit.Cancel(); };
 
