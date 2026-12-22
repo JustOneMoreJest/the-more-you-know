@@ -62,4 +62,4 @@ Nothing is removed from the plan; unfinished features stay listed here.
 ## Automated checks
 | Item | Status |
 |---|---|
-| GitHub Actions runs the companion tests on a Windows runner for each PR (`.github/workflows/companion-tests.yml`) | In development (added, not yet seen running) |
+| GitHub Actions runs the companion tests on a Windows runner for each PR (`.github/workflows/companion-tests.yml`) | Tested (first run passed on a Windows runner, PR #24) |
