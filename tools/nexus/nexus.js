@@ -40,6 +40,35 @@
     stage.scrollTop = cy * zoom - stage.clientHeight / 2;
   }
 
+  // Sideways with the keyboard open there is little height. The picture is then enlarged and follows the PC pointer
+  // (the companion reports its position), so what you are typing into stays in view. Zoom is restored afterwards.
+  let followZoom = null, lastCursor = null; // followZoom holds the zoom to restore
+  const following = () => document.body.classList.contains('kb-open') && matchMedia('(orientation: landscape)').matches;
+  function showCursor() {
+    if (!lastCursor) return;
+    const fitScale = Math.min(stage.clientWidth / REMOTE_W, stage.clientHeight / REMOTE_H);
+    const scale = fitScale * zoom, k = REMOTE_W / lastCursor.w;
+    stage.scrollLeft = lastCursor.x * k * scale - stage.clientWidth / 2;
+    stage.scrollTop = lastCursor.y * k * scale - stage.clientHeight / 2;
+  }
+  function syncFollow() {
+    if (following()) {
+      if (followZoom === null) followZoom = zoom;
+      const fitScale = Math.min(stage.clientWidth / REMOTE_W, stage.clientHeight / REMOTE_H);
+      zoom = Math.min(MAX_ZOOM, Math.max(1, 1.5 * (stage.clientWidth / REMOTE_W) / fitScale));
+      layout(); showCursor();
+    } else if (followZoom !== null) {
+      zoom = followZoom; followZoom = null; layout();
+      if (zoom === 1) stage.scrollTo(0, 0);
+    }
+  }
+  window.NexusView = {
+    cursor(x, y, w) { lastCursor = { x, y, w }; if (following()) showCursor(); },
+    sync: syncFollow,
+  };
+  new MutationObserver(() => setTimeout(syncFollow, 350)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('orientationchange', () => setTimeout(syncFollow, 400));
+
   $('btn-fit').onclick = () => { setZoom(1); stage.scrollTo(0, 0); };
   $('btn-zoom-in').onclick = () => setZoom(zoom * STEP);
   $('btn-zoom-out').onclick = () => setZoom(zoom / STEP);
