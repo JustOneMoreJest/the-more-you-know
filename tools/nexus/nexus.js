@@ -47,6 +47,7 @@
   $('btn-keyboard').onclick = e => {
     const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
     setPressed(e.currentTarget, on);
+    document.body.classList.toggle('kb-open', on);
     const input = $('keyboard-input');
     input.hidden = !on;
     if (on) input.focus(); else input.blur();
@@ -58,6 +59,7 @@
     if (input.hidden) return;
     input.hidden = true; input.blur();
     setPressed($('btn-keyboard'), false);
+    document.body.classList.remove('kb-open');
   }
   document.addEventListener('pointerdown', e => {
     if (!e.target.closest('#btn-keyboard, #keyboard-input')) closeKeyboard();

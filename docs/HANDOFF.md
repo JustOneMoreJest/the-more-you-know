@@ -61,24 +61,17 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: nexus-touch-input-results. Only the handoff document changed on this results branch. The owner approved publication of page-only PR #29 and the remote mouse test. PR #29 was merged; companion code and this results branch were not merged.
+Branch: nexus-feel-fixes-results. Only the handoff document changed on this results branch. The owner approved publishing the page-only PR #31, which was merged. Companion code and the results branch were left unmerged.
 
-The owner tested the real iPhone page against the Windows companion. Codex observed the companion logs. Routine tests were skipped as requested.
+The public v9 page was verified live. Codex started the Windows companion with remote input on. The owner tested the iPhone page; the PC logged sign-in, video start and remote input. Routine tests were left to Actions.
 
 | Check | Result |
 |---|---|
-| Pointer | The owner found speed and feel excellent. The pointer reached all corners and clicks appeared aligned. No second monitor was available. Windows scaling was not independently measured. |
-| Clicks and selection | The owner reported clicks worked and double-tapping opened an empty desktop folder. Text selection felt finicky. |
-| Scroll | Two-finger scrolling worked. The owner would prefer one-finger scrolling. Scroll direction was not separately reported. |
-| Interrupted drag | The owner reported selection stopped both when the emergency shortcut was pressed mid-drag and when the phone was locked mid-drag. The PC logged the emergency disconnect. The physical button state was not measured independently. |
-| Mouse off | The owner confirmed one-finger swiping panned the zoomed view. |
-| Input disabled | With AllowInput false, video still played and the Mouse button greyed out on touch. The original settings were restored byte-for-byte. |
-| Re-enable | After restarting with input on, the existing page kept Mouse disabled. Reloading the page allowed the owner to continue. The current page does not reset the disabled button on reconnect. |
-| Local and remote mouse | The owner felt the mice fought each other, with the physical mouse having more control. Fast local movement made remote steering difficult. This is not a reliable access-control safeguard. |
+| Scroll | The owner reported the fixes worked, including one-finger Scroll and returning to pointer movement. Scroll direction was not separately described. |
+| Local priority | The owner reported it worked. The 1.5-second handoff was not independently timed. |
+| Keyboard | The owner preferred a different layout. While the keyboard is open, hide or replace the other toolbar buttons and let the keyboard use the space it needs. Restore the buttons when it closes and keep the video picture visible throughout. Portrait and landscape details were not separately reported. |
 
-The owner also reported that the phone keyboard sometimes stayed on screen after a button tap. The current keyboard button only focuses a placeholder input. Keyboard transmission was not part of this mouse test.
-
-The server quit and no companion, test ffmpeg process, listener, backup or certificate marker remained. A limited log scan found no secret assignments, private-key blocks or long hex values. Five code-shaped matches were older encoder log entries from December 22, with none from this run. This is not a comprehensive secret audit. The test phone remains paired.
+The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited log scan found no matching secret patterns in this run. Five code-shaped matches in the existing log were older encoder entries. This is not a comprehensive secret audit.
 ## Questions for the owner
 
 _(empty)_
