@@ -13,7 +13,7 @@ body.nexus { touch-action: manipulation; -webkit-touch-callout: none; -webkit-us
 .nexus-home { text-decoration: none; }
 .nexus-status { font-size: .85rem; color: var(--muted); }
 
-.nexus-stage { flex: 1; min-height: 0; min-width: 0; overflow: auto; background: #000; touch-action: none; }
+.nexus-stage { flex: 1; min-height: 0; min-width: 0; overflow: auto; background: #000; touch-action: pan-x pan-y; }
 .nexus-sizer { position: relative; }
 .nexus-surface {
   position: absolute;
