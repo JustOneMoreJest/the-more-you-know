@@ -62,7 +62,7 @@
     document.body.classList.remove('kb-open');
   }
   document.addEventListener('pointerdown', e => {
-    if (!e.target.closest('#btn-keyboard, #keyboard-input')) closeKeyboard();
+    if (!e.target.closest('#btn-keyboard, #keyboard-input, .kb-key')) closeKeyboard();
   });
   $('keyboard-input').addEventListener('blur', closeKeyboard);
 

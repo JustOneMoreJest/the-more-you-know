@@ -17,6 +17,8 @@ public class InputCommandTests
         var b = P("{\"kind\":\"button\",\"button\":\"right\",\"state\":\"down\"}")!;
         Assert.True(b.Down); Assert.Equal("right", b.Button);
         Assert.Equal(-3, P("{\"kind\":\"wheel\",\"notches\":-3}")!.Y);
+        Assert.Equal("héllo 😀", P("{\"kind\":\"text\",\"text\":\"héllo 😀\"}")!.Value);
+        Assert.Equal("Backspace", P("{\"kind\":\"key\",\"key\":\"Backspace\"}")!.Value);
     }
 
     [Theory]
@@ -28,6 +30,10 @@ public class InputCommandTests
     [InlineData("{\"kind\":\"button\",\"button\":\"left\",\"state\":\"toggle\"}")]
     [InlineData("{\"kind\":\"wheel\",\"notches\":500}")]
     [InlineData("{\"kind\":\"keyboard\"}")]
+    [InlineData("{\"kind\":\"text\",\"text\":\"\"}")]
+    [InlineData("{\"kind\":\"text\",\"text\":\"a\\nb\"}")]
+    [InlineData("{\"kind\":\"key\",\"key\":\"F4\"}")]
+    [InlineData("{\"kind\":\"key\",\"key\":\"Control\"}")]
     [InlineData("{}")]
     public void Bad_commands_are_rejected(string json) => Assert.Null(P(json));
 }
@@ -62,6 +68,8 @@ public class InputServerTests : IAsyncLifetime
         public void MoveBy(int dx, int dy) { lock (Calls) Calls.Add($"move {dx},{dy}"); }
         public void Button(string b, bool d) { lock (Calls) Calls.Add($"{b} {(d ? "down" : "up")}"); }
         public void Wheel(int n) { lock (Calls) Calls.Add($"wheel {n}"); }
+        public void Text(string t) { lock (Calls) Calls.Add($"text {t}"); }
+        public void Key(string k) { lock (Calls) Calls.Add($"key {k}"); }
         public string[] Snapshot() { lock (Calls) return Calls.ToArray(); }
     }
 
@@ -111,11 +119,13 @@ public class InputServerTests : IAsyncLifetime
         using var ws = await SignInAsync();
         await SendAsync(ws, new { type = "input", kind = "move", dx = 10, dy = -4 });
         await SendAsync(ws, new { type = "input", kind = "button", button = "left", state = "down" });
-        await WaitFor(() => _rec.Snapshot().Length >= 2);
-        Assert.Equal(new[] { "move 10,-4", "left down" }, _rec.Snapshot());
+        await SendAsync(ws, new { type = "input", kind = "text", text = "hi" });
+        await SendAsync(ws, new { type = "input", kind = "key", key = "Enter" });
+        await WaitFor(() => _rec.Snapshot().Length >= 4);
+        Assert.Equal(new[] { "move 10,-4", "left down", "text hi", "key Enter" }, _rec.Snapshot());
         await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
-        await WaitFor(() => _rec.Snapshot().Length >= 3);
-        Assert.Equal("left up", _rec.Snapshot()[2]);
+        await WaitFor(() => _rec.Snapshot().Length >= 5);
+        Assert.Equal("left up", _rec.Snapshot()[4]);
     }
 
     [Fact] public async Task Invalid_input_closes_the_connection_without_touching_the_injector()

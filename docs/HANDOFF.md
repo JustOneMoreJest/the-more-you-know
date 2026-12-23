@@ -19,21 +19,20 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-feel-fixes`; owner approves the push first)
+Status: **ready for Codex** (branch `nexus-keyboard`; owner approves the push first)
 
-Goal: test three fixes from the last mouse test. Page is `?v=9`.
-1. New **Scroll** button: when on, a one-finger drag scrolls instead of moving the pointer (two-finger scroll still works).
-2. **Local priority** in the companion: when the PC's own mouse moves the pointer, phone movement and scrolling are ignored until the PC mouse has been still for about 1.5 s. Clicks already in progress are still released.
-3. The phone keyboard now closes when you tap anywhere other than the Keyboard button, and while it is open the page shrinks to the visible area so the toolbar stays above the keyboard (owner's problem: the keyboard covered the buttons so you could not tap out).
+Goal: first test of **typing from the iPhone**. Page `?v=11`. The Keyboard button opens the phone keyboard; what you type is sent to the PC as text (any characters, via Windows Unicode input), and Backspace/Enter/Tab/Esc/arrows/Delete are sent as keys. While the keyboard is open the toolbar shows Keyboard plus Esc, Tab, arrows and Del. Not built: Ctrl/Alt/Windows combos (copy/paste shortcuts) and function keys. Copilot only unit-tested the message handling on Linux; the Windows keyboard code and the iOS typing events have never run.
 
 Steps (no admin; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-feel-fixes && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion`.
-2. Owner on iPhone (`?v=9`): turn Scroll on, scroll a long page with one finger; direction right? Turn Scroll off, pointer moves again?
-3. Move the pointer from the phone, then grab the PC mouse and move it: does the PC mouse win cleanly, and does the phone take over again about 1.5 s after you let go? Does anything feel stuck, or is the 1.5 s too long or short?
-4. Open the keyboard button in portrait and landscape: is the toolbar (with the Keyboard button) still visible above the keyboard? Tap Keyboard again, or tap the video: does it close and the layout return to normal?
-5. Check the log for secrets, quit, write results below, commit only `docs/HANDOFF.md` to `nexus-feel-fixes-results`, push, do not merge.
+1. `git fetch origin && git checkout nexus-keyboard && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion`.
+2. Owner on iPhone (`?v=11`): tap a text field on the PC (Notepad is ideal), tap Keyboard, type a sentence with capitals, digits and punctuation. Report anything missing, doubled, or wrong.
+3. Backspace (also when the phone's own box is empty), Enter (new line), Tab, arrow keys, Del, Esc in Notepad or a browser address bar.
+4. Autocorrect/predictive text and dictation: do suggestions cause wrong or doubled text? Try an accented letter (long-press e) and an emoji.
+5. Type into a password field or an elevated (admin) window: report what happens (Windows may refuse; that is expected for admin windows).
+6. Close the keyboard (Keyboard button, or tap the video): do the other toolbar buttons return and the picture look normal in portrait and landscape?
+7. Check the log for secrets (typed text must NOT appear in it), quit, write results below, commit only `docs/HANDOFF.md` to `nexus-keyboard-results`, push, do not merge.
 
-Note for Codex: Actions runs the routine tests on PRs touching `companion/`; focus on the real mouse and the iPhone.
+Note for Codex: Actions runs the routine tests on PRs touching `companion/`; focus on the real keyboard and the iPhone.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
