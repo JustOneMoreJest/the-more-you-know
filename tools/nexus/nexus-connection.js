@@ -1,4 +1,4 @@
-// Nexus connection: pairing, sign-in and live video (view only; no remote input yet).
+// Nexus connection: pairing, sign-in and live video (and sending mouse input).
 // Talks to the companion at wss://<host>/ws. The device secret is kept in this browser's localStorage;
 // it is never displayed or logged. Video is H.264 decoded with WebCodecs and drawn on a canvas.
 (function () {
@@ -92,6 +92,13 @@
     catch { gotKey = false; }
   }
 
+  // Used by nexus-input.js. Returns false when there is no open connection.
+  window.nexusSend = obj => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+    ws.send(JSON.stringify(obj));
+    return true;
+  };
+
   function enterSession() {
     $('connect').hidden = true;
     $('stage').hidden = false;
@@ -125,6 +132,7 @@
         enterSession();
       } else if (m.type === 'ready') enterSession();
       else if (m.type === 'error') failure = ERRORS[m.reason] || 'The PC refused the connection.';
+      else if (m.type === 'input') { if (m.state === 'unavailable') window.NexusInput && window.NexusInput.unavailable(); }
       else if (m.type === 'video') {
         if (m.state === 'started') setStatus(live ? 'Live' : 'Waiting for video…');
         else if (m.state === 'error') { failure = ERRORS[m.reason] || 'Video error.'; resetVideo(); }
