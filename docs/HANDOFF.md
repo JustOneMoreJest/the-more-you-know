@@ -61,23 +61,24 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: nexus-live-page-results. Only this handoff document changed.
+Branch: nexus-touch-input-results. Only the handoff document changed on this results branch. The owner approved publication of page-only PR #29 and the remote mouse test. PR #29 was merged; companion code and this results branch were not merged.
 
-The owner tested the real Nexus page in iPhone Safari. Codex observed the Windows companion logs. The existing configuration used libopenh264 at 1280px and 15 fps. Routine tests were left to Actions as requested.
+The owner tested the real iPhone page against the Windows companion. Codex observed the companion logs. Routine tests were skipped as requested.
 
 | Check | Result |
 |---|---|
-| Startup | The first start failed because Tailscale was stopped. After the owner connected it, the companion removed the leftover certificate key and listened on the Tailscale address. |
-| Live page | The owner connected with the saved pairing and saw live desktop video. Both portrait and landscape looked fine. The owner did not separately report address-field zoom on focus. |
-| Zoom and Fit | The owner suggested swiping to move the zoomed view around. Fit returns to the whole desktop. The owner would like easier panning while zoomed. |
-| Lock and app switch | After locking for 30 seconds and switching apps, the page prompted Reconnect. |
-| Disconnect and reconnect | The owner estimated less than one second to the first picture. |
-| Wrong pairing code | Safari showed "That code didn't match. Check the code on the PC and try again." The PC logged WrongCode. |
-| Emergency shortcut | Safari showed "The PC disconnected this phone." The PC logged the hotkey and video ending. |
-| Companion stopped and wrong address | Both showed the same reachability message about Tailscale, the companion and the address. The owner restored the correct address and connected. |
-| Revoked pairing | With approval, Codex revoked the test phone. Safari showed "The PC no longer trusts this phone. Pair again." The PC logged an unknown or revoked device. |
+| Pointer | The owner found speed and feel excellent. The pointer reached all corners and clicks appeared aligned. No second monitor was available. Windows scaling was not independently measured. |
+| Clicks and selection | The owner reported clicks worked and double-tapping opened an empty desktop folder. Text selection felt finicky. |
+| Scroll | Two-finger scrolling worked. The owner would prefer one-finger scrolling. Scroll direction was not separately reported. |
+| Interrupted drag | The owner reported selection stopped both when the emergency shortcut was pressed mid-drag and when the phone was locked mid-drag. The PC logged the emergency disconnect. The physical button state was not measured independently. |
+| Mouse off | The owner confirmed one-finger swiping panned the zoomed view. |
+| Input disabled | With AllowInput false, video still played and the Mouse button greyed out on touch. The original settings were restored byte-for-byte. |
+| Re-enable | After restarting with input on, the existing page kept Mouse disabled. Reloading the page allowed the owner to continue. The current page does not reset the disabled button on reconnect. |
+| Local and remote mouse | The owner felt the mice fought each other, with the physical mouse having more control. Fast local movement made remote steering difficult. This is not a reliable access-control safeguard. |
 
-The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited log pattern scan found no apparent secrets; it is not a comprehensive audit. The phone needs pairing again for future use. No code, firewall or PATH changes were made.
+The owner also reported that the phone keyboard sometimes stayed on screen after a button tap. The current keyboard button only focuses a placeholder input. Keyboard transmission was not part of this mouse test.
+
+The server quit and no companion, test ffmpeg process, listener, backup or certificate marker remained. A limited log scan found no secret assignments, private-key blocks or long hex values. Five code-shaped matches were older encoder log entries from December 22, with none from this run. This is not a comprehensive secret audit. The test phone remains paired.
 ## Questions for the owner
 
 _(empty)_

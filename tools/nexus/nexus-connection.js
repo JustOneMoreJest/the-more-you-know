@@ -100,6 +100,7 @@
   };
 
   function enterSession() {
+    if (window.NexusInput) window.NexusInput.reset();
     $('connect').hidden = true;
     $('stage').hidden = false;
     $('btn-disconnect').disabled = false;
