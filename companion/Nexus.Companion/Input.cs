@@ -15,6 +15,8 @@ public interface IInputInjector
     (int X, int Y)? CursorPosition();
     // Which standard cursor is showing: arrow, ibeam, hand, wait, cross, resize-ew, resize-ns, resize-nwse, resize-nesw, move, no or hidden.
     string CursorShape() => "arrow";
+    // The width of the Windows cursor image in video pixels (a 32 px cursor on a screen shown at half size is 16), so the phone can draw it at the same size.
+    int CursorSize() => 32;
     // key is a name from InputCommand.Keys, or one letter/digit (only with modifiers, e.g. Ctrl+C). mods: ctrl, alt, shift.
     void Key(string key, IReadOnlyList<string> mods);
 }
@@ -162,6 +164,13 @@ public sealed class WindowsInputInjector : IInputInjector
         }
         return map;
     });
+
+    const int SmCxCursor = 13;
+    public int CursorSize()
+    {
+        int width = GetSystemMetrics(SmCxVirtual), cursor = GetSystemMetrics(SmCxCursor);
+        return width > 0 && cursor > 0 ? (int)Math.Round((double)cursor * _videoWidth / width) : 32;
+    }
 
     public string CursorShape()
     {

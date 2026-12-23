@@ -160,6 +160,7 @@ public class InputServerTests : IAsyncLifetime
         Assert.Equal(123, doc.RootElement.GetProperty("x").GetInt32());
         Assert.Equal(45, doc.RootElement.GetProperty("y").GetInt32());
         Assert.Equal("arrow", doc.RootElement.GetProperty("shape").GetString());
+        Assert.Equal(32, doc.RootElement.GetProperty("size").GetInt32());
     }
 
     [Fact] public async Task Invalid_input_closes_the_connection_without_touching_the_injector()

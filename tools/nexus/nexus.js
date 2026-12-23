@@ -33,7 +33,7 @@
   }
 
   // The PC reports where its pointer is and which standard cursor it shows. The video no longer contains the pointer, so it is
-  // drawn here at a constant size on screen. Each shape is [path, filled?, hotspot x, hotspot y] in a 24x24 box.
+  // drawn here at the same size as the real one. Each shape is [path, filled?, hotspot x, hotspot y] in a 24x24 box.
   const SHAPES = {
     arrow: ['M1 1v14.5l3.6-3.4 2.4 5.6 2.4-1-2.4-5.5H11z', true, 1, 1],
     ibeam: ['M8 3h8M12 3v18M8 21h8', false, 12, 12],
@@ -47,6 +47,8 @@
     move: ['M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3', false, 12, 12],
     no: ['M12 3a9 9 0 1 0 .01 0zM5.6 5.6l12.8 12.8', false, 12, 12],
   };
+  // One drawing unit is one pixel of the Windows cursor image, enlarged slightly; the PC reports that image's size (SM_CXCURSOR) in video pixels.
+  const PIXEL_SCALE = 1.1;
   let shownShape = null;
   function drawPointer() {
     const scale = Math.min(stage.clientWidth / REMOTE_W, stage.clientHeight / REMOTE_H) * zoom;
@@ -63,7 +65,7 @@
         : `<path d="${d}" ${style} stroke="#000" stroke-width="4"/><path d="${d}" ${style} stroke="#fff" stroke-width="2"/>`;
     }
     const k = REMOTE_W / lastCursor.w;
-    pointer.style.transform = `translate(${lastCursor.x * k}px, ${lastCursor.y * k}px) scale(${0.65 / scale}) translate(${-hx}px, ${-hy}px)`;
+    pointer.style.transform = `translate(${lastCursor.x * k}px, ${lastCursor.y * k}px) scale(${PIXEL_SCALE * lastCursor.size * k / 32}) translate(${-hx}px, ${-hy}px)`;
     pointer.removeAttribute('hidden');
   }
 
@@ -101,7 +103,7 @@
     }
   }
   window.NexusView = {
-    cursor(x, y, w, shape) { lastCursor = { x, y, w, shape }; drawPointer(); if (following()) showCursor(); },
+    cursor(x, y, w, shape, size) { lastCursor = { x, y, w, shape, size }; drawPointer(); if (following()) showCursor(); },
     sync: syncFollow,
   };
   new MutationObserver(() => setTimeout(syncFollow, 350)).observe(document.body, { attributes: true, attributeFilter: ['class'] });

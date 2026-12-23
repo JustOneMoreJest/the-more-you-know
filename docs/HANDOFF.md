@@ -19,19 +19,17 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-pointer-only`; owner approves the push first)
+Status: **ready for Codex** (branch `nexus-pointer-size`; owner approves the push first)
 
-Goal: test the drawn pointer as the **only** pointer. The companion now starts ffmpeg with `-draw_mouse 0` when `AllowInput` is true (it stays `1` when input is off, because the phone gets no pointer reports then). The Pointer toggle is gone; the arrow is smaller than before (page `?v=22`). The companion also reports which standard cursor is showing (`shape` in the cursor message: arrow, ibeam, hand, wait, cross, resize-*, move, no, hidden) and the page draws a matching icon; custom cursors show as an arrow, a hidden cursor hides the arrow. **Restart the companion** (this is a companion change). 65 tests pass on Linux (new: `CaptureCursorTests`); never run on Windows or the phone.
+Goal: test the drawn pointer's **true size**. The owner wants it 1:1 with the Windows cursor, or only a hair bigger. The companion now reports the Windows cursor width (`GetSystemMetrics(SM_CXCURSOR)`, usually 32 px at 100% scaling) converted to video pixels as `size` in each cursor message; the page draws the arrow at that size (times 1.1) in the same space as the picture, so it scales exactly with the picture and zoom. Page `?v=24`. **Restart the companion.** 65 tests pass on Linux (the test now checks `size`); not yet run on Windows or the phone.
 
 Steps (no admin; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-pointer-only && git pull`; `dotnet test` in `companion\Nexus.Companion.Tests`, then run the companion. Owner on iPhone at `?v=22` (re-pair if Connect is inactive).
-2. Is there now exactly one pointer? Is the arrow size good (smaller than before)? Is it clearly visible on light and dark areas?
-3. Does the arrow match where clicks land? Move the PC's own mouse: does the arrow follow it too?
-4. Does the arrow show up right after connecting, before anything is touched? (It may only appear after the first mouse move; report.)
-5. Shapes: hover over a text box in Notepad (I-beam), a link in a browser (hand), a window edge (resize arrows), and an app that is busy (hourglass). Does the arrow change to match? Are the icons recognisable and the right size? Does the hotspot (the exact click point) feel right for each?
-6. Zoomed in, and sideways with the on-page keyboard: still fine?
-7. Optional, ask the owner first: set `"AllowInput": false` in `%LOCALAPPDATA%\NexusCompanion\config.json`, restart: does the video show the PC's pointer again (view-only)? Restore the setting afterwards.
-8. Do not change code. Write results below, commit only `docs/HANDOFF.md` to `nexus-pointer-only-results`, push, do not merge.
+1. `git fetch origin && git checkout nexus-pointer-size && git pull`; `dotnet test` in `companion\Nexus.Companion.Tests`, then run the companion. Owner on iPhone at `?v=24`.
+2. Zoom in to 100% or more and compare the drawn arrow with the real Windows cursor (take a PC screenshot without the cursor if needed, or compare to other icons/text). Is it the same size, a hair bigger, or still off? Which way and roughly how much?
+3. Check at Fit zoom and sideways with the keyboard open: does it stay proportionate to the picture?
+4. Optional, ask the owner first: Windows Settings > Accessibility > Mouse pointer and touch: make the pointer larger. Does the drawn one grow too? (Windows' own size setting may not be reflected by SM_CXCURSOR; report what happens, then restore the setting.)
+5. If Windows display scaling is above 100%, report that value and whether size and alignment look right.
+6. Do not change code. Write results below, commit only `docs/HANDOFF.md` to `nexus-pointer-size-results`, push, do not merge.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
