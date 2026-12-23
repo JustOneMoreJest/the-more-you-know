@@ -1,0 +1,119 @@
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Nexus.Companion;
+using Xunit;
+
+namespace Nexus.Companion.Tests;
+
+public class InputCommandTests
+{
+    static InputCommand? P(string json) { using var d = JsonDocument.Parse(json); return InputCommand.Parse(d.RootElement); }
+
+    [Fact] public void Valid_commands_parse()
+    {
+        Assert.Equal((5, -7), (P("{\"kind\":\"move\",\"dx\":5,\"dy\":-7}")!.X, P("{\"kind\":\"move\",\"dx\":5,\"dy\":-7}")!.Y));
+        var b = P("{\"kind\":\"button\",\"button\":\"right\",\"state\":\"down\"}")!;
+        Assert.True(b.Down); Assert.Equal("right", b.Button);
+        Assert.Equal(-3, P("{\"kind\":\"wheel\",\"notches\":-3}")!.Y);
+    }
+
+    [Theory]
+    [InlineData("{\"kind\":\"move\",\"dx\":99999,\"dy\":0}")]
+    [InlineData("{\"kind\":\"move\",\"dx\":1.5,\"dy\":0}")]
+    [InlineData("{\"kind\":\"move\",\"dx\":\"1\",\"dy\":0}")]
+    [InlineData("{\"kind\":\"move\",\"dx\":1}")]
+    [InlineData("{\"kind\":\"button\",\"button\":\"back\",\"state\":\"down\"}")]
+    [InlineData("{\"kind\":\"button\",\"button\":\"left\",\"state\":\"toggle\"}")]
+    [InlineData("{\"kind\":\"wheel\",\"notches\":500}")]
+    [InlineData("{\"kind\":\"keyboard\"}")]
+    [InlineData("{}")]
+    public void Bad_commands_are_rejected(string json) => Assert.Null(P(json));
+}
+
+public class InputServerTests : IAsyncLifetime
+{
+    sealed class Recorder : IInputInjector
+    {
+        public readonly List<string> Calls = new();
+        public void MoveBy(int dx, int dy) { lock (Calls) Calls.Add($"move {dx},{dy}"); }
+        public void Button(string b, bool d) { lock (Calls) Calls.Add($"{b} {(d ? "down" : "up")}"); }
+        public void Wheel(int n) { lock (Calls) Calls.Add($"wheel {n}"); }
+        public string[] Snapshot() { lock (Calls) return Calls.ToArray(); }
+    }
+
+    readonly string _dir = Path.Combine(Path.GetTempPath(), "nexus-input-" + Guid.NewGuid().ToString("N"));
+    readonly Recorder _rec = new();
+    DeviceStore _store = null!;
+    WebApplication _app = null!;
+    Uri _uri = null!;
+    string _secret = null!;
+    bool _withInput = true;
+
+    public async Task InitializeAsync() => await StartAsync(true);
+
+    async Task StartAsync(bool withInput)
+    {
+        if (_app != null) { await _app.StopAsync(); await _app.DisposeAsync(); }
+        _withInput = withInput;
+        _store = new DeviceStore(Path.Combine(_dir, "devices.json"));
+        var server = new CompanionServer(new CompanionConfig { BindAddress = "127.0.0.1" }, _store, new PairingManager(_store), new Log(_dir), null, _withInput ? _rec : null);
+        _app = server.Build(null, portOverride: 0);
+        await _app.StartAsync();
+        _uri = new Uri(CompanionServer.Addresses(_app).First().Replace("http://", "ws://") + "/ws");
+        _secret = _store.Add("Phone").Item2;
+    }
+
+    public async Task DisposeAsync() { await _app.StopAsync(); await _app.DisposeAsync(); if (Directory.Exists(_dir)) Directory.Delete(_dir, true); }
+
+    static Task SendAsync(ClientWebSocket ws, object o) =>
+        ws.SendAsync(JsonSerializer.SerializeToUtf8Bytes(o), WebSocketMessageType.Text, true, CancellationToken.None);
+
+    async Task<ClientWebSocket> SignInAsync()
+    {
+        var ws = new ClientWebSocket();
+        ws.Options.SetRequestHeader("Origin", CompanionConfig.PagesOrigin);
+        await ws.ConnectAsync(_uri, CancellationToken.None);
+        await SendAsync(ws, new { type = "auth", secret = _secret });
+        var buf = new byte[4096];
+        var r = await ws.ReceiveAsync(buf, new CancellationTokenSource(5000).Token);
+        Assert.Contains("ready", Encoding.UTF8.GetString(buf, 0, r.Count));
+        return ws;
+    }
+
+    static async Task WaitFor(Func<bool> cond) { for (int i = 0; i < 100 && !cond(); i++) await Task.Delay(50); Assert.True(cond()); }
+
+    [Fact] public async Task Input_reaches_the_injector_and_stuck_buttons_are_released_on_disconnect()
+    {
+        using var ws = await SignInAsync();
+        await SendAsync(ws, new { type = "input", kind = "move", dx = 10, dy = -4 });
+        await SendAsync(ws, new { type = "input", kind = "button", button = "left", state = "down" });
+        await WaitFor(() => _rec.Snapshot().Length >= 2);
+        Assert.Equal(new[] { "move 10,-4", "left down" }, _rec.Snapshot());
+        await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
+        await WaitFor(() => _rec.Snapshot().Length >= 3);
+        Assert.Equal("left up", _rec.Snapshot()[2]);
+    }
+
+    [Fact] public async Task Invalid_input_closes_the_connection_without_touching_the_injector()
+    {
+        using var ws = await SignInAsync();
+        await SendAsync(ws, new { type = "input", kind = "move", dx = 999999, dy = 0 });
+        var buf = new byte[1024];
+        var r = await ws.ReceiveAsync(buf, new CancellationTokenSource(5000).Token);
+        Assert.Equal(WebSocketMessageType.Close, r.MessageType);
+        Assert.Empty(_rec.Snapshot());
+    }
+
+    [Fact] public async Task Input_is_refused_when_turned_off()
+    {
+        await StartAsync(false);
+        using var ws = await SignInAsync();
+        await SendAsync(ws, new { type = "input", kind = "wheel", notches = 1 });
+        var buf = new byte[1024];
+        var r = await ws.ReceiveAsync(buf, new CancellationTokenSource(5000).Token);
+        Assert.Contains("unavailable", Encoding.UTF8.GetString(buf, 0, r.Count));
+        Assert.Empty(_rec.Snapshot());
+    }
+}

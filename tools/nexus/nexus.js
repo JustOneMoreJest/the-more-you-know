@@ -1,4 +1,4 @@
-// Nexus interface: layout and view controls. Networking is in nexus-connection.js. No remote input yet.
+// Nexus interface: layout and view controls. Networking is in nexus-connection.js; touch-to-mouse is in nexus-input.js.
 // The surface shows the remote desktop scaled to REMOTE_W x REMOTE_H pixels.
 (function () {
   const $ = id => document.getElementById(id);
@@ -43,11 +43,6 @@
   $('btn-fit').onclick = () => { setZoom(1); stage.scrollTo(0, 0); };
   $('btn-zoom-in').onclick = () => setZoom(zoom * STEP);
   $('btn-zoom-out').onclick = () => setZoom(zoom / STEP);
-
-  $('btn-scroll').onclick = e => {
-    const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
-    setPressed(e.currentTarget, on);
-  };
 
   $('btn-keyboard').onclick = e => {
     const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';

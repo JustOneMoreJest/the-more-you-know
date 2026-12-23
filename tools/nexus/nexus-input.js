@@ -1,0 +1,102 @@
+// Nexus touch input: turns finger gestures on the video into mouse commands (trackpad style).
+//   one finger drag      move the pointer         tap                  left click
+//   two-finger tap       right click              two-finger drag      scroll
+//   tap, then touch+drag hold left button (drag)
+// Commands go out through window.nexusSend (nexus-connection.js). Pointer movement is sent relative to
+// the current position, in video pixels; the PC scales it to its real screen.
+(function () {
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), canvas = $('screen'), btn = $('btn-mouse');
+  const GAIN = 1.6, TAP_MS = 250, TAP_SLOP = 10, DRAG_WINDOW_MS = 300, PX_PER_NOTCH = 40;
+  let enabled = true, mode = 'idle'; // idle | one | two | drag
+  let sx = 0, sy = 0, lx = 0, ly = 0, startT = 0, moved = false, lastTapEnd = 0, armedDrag = false, held = false;
+  let pendX = 0, pendY = 0, scrollAcc = 0, raf = 0;
+
+  const send = o => window.nexusSend && window.nexusSend({ type: 'input', ...o });
+
+  function pixelsPerTouchPx() {
+    const r = canvas.getBoundingClientRect();
+    return r.width > 0 ? canvas.width / r.width : 1;
+  }
+
+  function flush() {
+    raf = 0;
+    const dx = Math.max(-2000, Math.min(2000, Math.round(pendX))), dy = Math.max(-2000, Math.min(2000, Math.round(pendY)));
+    pendX -= dx; pendY -= dy;
+    if (dx || dy) send({ kind: 'move', dx, dy });
+  }
+  function queueMove(dx, dy) {
+    pendX += dx; pendY += dy;
+    if (!raf) raf = requestAnimationFrame(flush);
+  }
+
+  function click(button) {
+    send({ kind: 'button', button, state: 'down' });
+    send({ kind: 'button', button, state: 'up' });
+  }
+  function releaseHeld() { if (held) { held = false; send({ kind: 'button', button: 'left', state: 'up' }); } }
+
+  const mid = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
+
+  stage.addEventListener('touchstart', e => {
+    if (!enabled) return;
+    e.preventDefault();
+    const now = performance.now();
+    if (e.touches.length === 1) {
+      mode = 'one'; moved = false; startT = now;
+      sx = lx = e.touches[0].clientX; sy = ly = e.touches[0].clientY;
+      armedDrag = now - lastTapEnd < DRAG_WINDOW_MS;
+    } else if (e.touches.length === 2) {
+      releaseHeld();
+      mode = 'two'; moved = false; startT = now; scrollAcc = 0; armedDrag = false;
+      [lx, ly] = mid(e.touches); sx = lx; sy = ly;
+    }
+  }, { passive: false });
+
+  stage.addEventListener('touchmove', e => {
+    if (!enabled || mode === 'idle') return;
+    e.preventDefault();
+    if (mode === 'two' && e.touches.length >= 2) {
+      const [x, y] = mid(e.touches);
+      if (Math.hypot(x - sx, y - sy) > TAP_SLOP) moved = true;
+      scrollAcc += y - ly;
+      const notches = Math.trunc(scrollAcc / PX_PER_NOTCH);
+      if (notches) { scrollAcc -= notches * PX_PER_NOTCH; send({ kind: 'wheel', notches: Math.max(-20, Math.min(20, notches)) }); }
+      lx = x; ly = y;
+    } else if ((mode === 'one' || mode === 'drag') && e.touches.length === 1) {
+      const t = e.touches[0];
+      if (Math.hypot(t.clientX - sx, t.clientY - sy) > TAP_SLOP) moved = true;
+      if (mode === 'one' && moved && armedDrag) { mode = 'drag'; held = true; send({ kind: 'button', button: 'left', state: 'down' }); }
+      if (moved) {
+        const k = GAIN * pixelsPerTouchPx();
+        queueMove((t.clientX - lx) * k, (t.clientY - ly) * k);
+      }
+      lx = t.clientX; ly = t.clientY;
+    }
+  }, { passive: false });
+
+  function end(e) {
+    if (!enabled) return;
+    e.preventDefault();
+    const now = performance.now();
+    if (e.touches.length > 0) return;
+    if (mode === 'drag') releaseHeld();
+    else if (mode === 'one' && !moved && now - startT < TAP_MS) { click('left'); lastTapEnd = now; }
+    else if (mode === 'two' && !moved && now - startT < TAP_MS) click('right');
+    mode = 'idle';
+  }
+  stage.addEventListener('touchend', end, { passive: false });
+  stage.addEventListener('touchcancel', e => { if (enabled) { releaseHeld(); mode = 'idle'; } }, { passive: false });
+
+  function apply() {
+    stage.classList.toggle('mouse', enabled);
+    btn.setAttribute('aria-pressed', String(enabled));
+    if (!enabled) releaseHeld();
+  }
+  btn.onclick = () => { enabled = !enabled; apply(); };
+  apply();
+
+  window.NexusInput = {
+    unavailable() { enabled = false; apply(); btn.disabled = true; btn.title = 'The PC has remote input turned off.'; },
+  };
+})();
