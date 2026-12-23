@@ -27,7 +27,7 @@ Nothing is removed from the plan; unfinished features stay listed here.
 | Touch input: trackpad-style mouse (drag moves, tap clicks, two-finger tap right-clicks, two-finger drag scrolls, tap-then-drag holds the button) | Tested (owner-reported on iPhone: move, click, double-tap, two-finger scroll, pan with Mouse off; text selection finicky, owner would prefer one-finger scroll). Keyboard, long press and a phone-drawn cursor are still Planned |
 | Zoom, fit-to-screen, collapsible toolbar (real, connected) | Planned |
 | One active session, disconnect from either side, optional inactivity timeout | Planned |
-| Local PC input priority, graduated suspension | Planned |
+| Local PC input priority (phone movement ignored while the PC mouse is moving; 1.5 s hold) | Tested (owner-reported on the real PC: the PC mouse wins and the phone resumes; 1.5 s not timed). Graduated suspension still Planned |
 
 ## Nexus: devices and security
 | Feature | Status |

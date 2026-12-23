@@ -19,21 +19,21 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-touch-input`; owner approves the push first)
+Status: **ready for Codex** (branch `nexus-feel-fixes`; owner approves the push first)
 
-Goal: first test of **mouse control** from the iPhone. The Nexus page (`?v=7`) now has a "Mouse" button (on by default). Trackpad style: one-finger drag moves the PC pointer, tap = left click, two-finger tap = right click, two-finger drag = scroll, tap then touch-and-drag = hold the left button (drag/select). With Mouse off, a finger pans the zoomed view. The companion has a new `AllowInput` setting (default true) and uses Windows SendInput/SetCursorPos. Copilot only tested the message handling on Linux with a fake mouse; the Windows code and the gestures have never run.
+Goal: test three fixes from the last mouse test. Page is `?v=9`.
+1. New **Scroll** button: when on, a one-finger drag scrolls instead of moving the pointer (two-finger scroll still works).
+2. **Local priority** in the companion: when the PC's own mouse moves the pointer, phone movement and scrolling are ignored until the PC mouse has been still for about 1.5 s. Clicks already in progress are still released.
+3. The phone keyboard now closes when you tap anywhere other than the Keyboard button, and while it is open the page shrinks to the visible area so the toolbar stays above the keyboard (owner's problem: the keyboard covered the buttons so you could not tap out).
 
-Steps for Codex (no admin needed; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-touch-input && git pull`. `dotnet run -- serve` in `companion\Nexus.Companion`. The startup line should say `remote input on`.
-2. Owner, on the iPhone: open the page with `?v=7`, Connect. Try each gesture and report what the PC did: move (does the pointer follow the finger, is it too fast or too slow, does it reach all four corners and any second monitor), tap click, two-finger tap right-click menu, scroll in a browser (direction right?), tap-then-drag to select text or move a window, double-click an icon.
-3. Does the pointer land where the picture shows it? Report any offset, especially with Windows display scaling above 100%.
-4. Press Ctrl+Alt+Shift+D mid-drag: is any mouse button left stuck down afterwards? Also lock the phone mid-drag.
-5. Turn Mouse off: does a finger pan the zoomed view again?
-6. Set `"AllowInput": false` in config.json, restart: does the phone still see video, and does the Mouse button disable itself on first touch? (Restore the setting after.)
-7. Does physically using the PC mouse at the same time fight with the phone? (Known gap: no local-priority yet.)
-8. Check the log for secrets, quit the companion, write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to `nexus-touch-input-results`, push, do not merge.
+Steps (no admin; no PATH or firewall changes):
+1. `git fetch origin && git checkout nexus-feel-fixes && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion`.
+2. Owner on iPhone (`?v=9`): turn Scroll on, scroll a long page with one finger; direction right? Turn Scroll off, pointer moves again?
+3. Move the pointer from the phone, then grab the PC mouse and move it: does the PC mouse win cleanly, and does the phone take over again about 1.5 s after you let go? Does anything feel stuck, or is the 1.5 s too long or short?
+4. Open the keyboard button in portrait and landscape: is the toolbar (with the Keyboard button) still visible above the keyboard? Tap Keyboard again, or tap the video: does it close and the layout return to normal?
+5. Check the log for secrets, quit, write results below, commit only `docs/HANDOFF.md` to `nexus-feel-fixes-results`, push, do not merge.
 
-Note for Codex: Actions already runs the routine tests on a Windows runner for PRs touching `companion/`. Focus on what it cannot do: the real mouse, Windows scaling, the iPhone.
+Note for Codex: Actions runs the routine tests on PRs touching `companion/`; focus on the real mouse and the iPhone.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
@@ -61,24 +61,17 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: nexus-touch-input-results. Only the handoff document changed on this results branch. The owner approved publication of page-only PR #29 and the remote mouse test. PR #29 was merged; companion code and this results branch were not merged.
+Branch: nexus-feel-fixes-results. Only the handoff document changed on this results branch. The owner approved publishing the page-only PR #31, which was merged. Companion code and the results branch were left unmerged.
 
-The owner tested the real iPhone page against the Windows companion. Codex observed the companion logs. Routine tests were skipped as requested.
+The public v9 page was verified live. Codex started the Windows companion with remote input on. The owner tested the iPhone page; the PC logged sign-in, video start and remote input. Routine tests were left to Actions.
 
 | Check | Result |
 |---|---|
-| Pointer | The owner found speed and feel excellent. The pointer reached all corners and clicks appeared aligned. No second monitor was available. Windows scaling was not independently measured. |
-| Clicks and selection | The owner reported clicks worked and double-tapping opened an empty desktop folder. Text selection felt finicky. |
-| Scroll | Two-finger scrolling worked. The owner would prefer one-finger scrolling. Scroll direction was not separately reported. |
-| Interrupted drag | The owner reported selection stopped both when the emergency shortcut was pressed mid-drag and when the phone was locked mid-drag. The PC logged the emergency disconnect. The physical button state was not measured independently. |
-| Mouse off | The owner confirmed one-finger swiping panned the zoomed view. |
-| Input disabled | With AllowInput false, video still played and the Mouse button greyed out on touch. The original settings were restored byte-for-byte. |
-| Re-enable | After restarting with input on, the existing page kept Mouse disabled. Reloading the page allowed the owner to continue. The current page does not reset the disabled button on reconnect. |
-| Local and remote mouse | The owner felt the mice fought each other, with the physical mouse having more control. Fast local movement made remote steering difficult. This is not a reliable access-control safeguard. |
+| Scroll | The owner reported the fixes worked, including one-finger Scroll and returning to pointer movement. Scroll direction was not separately described. |
+| Local priority | The owner reported it worked. The 1.5-second handoff was not independently timed. |
+| Keyboard | The owner preferred a different layout. While the keyboard is open, hide or replace the other toolbar buttons and let the keyboard use the space it needs. Restore the buttons when it closes and keep the video picture visible throughout. Portrait and landscape details were not separately reported. |
 
-The owner also reported that the phone keyboard sometimes stayed on screen after a button tap. The current keyboard button only focuses a placeholder input. Keyboard transmission was not part of this mouse test.
-
-The server quit and no companion, test ffmpeg process, listener, backup or certificate marker remained. A limited log scan found no secret assignments, private-key blocks or long hex values. Five code-shaped matches were older encoder log entries from December 22, with none from this run. This is not a comprehensive secret audit. The test phone remains paired.
+The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited log scan found no matching secret patterns in this run. Five code-shaped matches in the existing log were older encoder entries. This is not a comprehensive secret audit.
 ## Questions for the owner
 
 _(empty)_
