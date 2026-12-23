@@ -57,24 +57,19 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: nexus-shortcuts-results. Only this handoff document changed on the results branch. The owner approved page-only PR #35, which was merged. Companion code and the results branch were not merged.
+Branch: nexus-follow-cursor-results. Only this handoff document changed on the results branch. The owner approved page-only PR #37, which was merged. Companion code and the results branch were not merged.
 
-The public v13 page was verified live. Codex started the Windows companion with remote input on. The owner tested iPhone Safari against blank Notepad. Routine tests were left to Actions.
+The public v15 page was verified live. Codex started the updated Windows companion with remote input on. The owner tested iPhone Safari and supplied a screenshot.
 
 | Check | Result |
 |---|---|
-| All and Copy | The owner saw the dummy sentence highlighted. Codex verified the clipboard matched the known dummy sentence without displaying its contents. |
-| Paste, Cut, Undo | The owner reported all three worked. |
-| Ctrl+A | The owner reported selection worked. |
-| Shift+arrow | The owner saw the final digit selected. |
-| Alt+Tab | The owner saw the tab lose focus. Switching between the intended Windows windows was not confirmed. |
-| Esc, Tab, arrows, Del | The owner reported all worked and the phone keyboard stayed open. |
-| Modifier release | The owner reported no stuck modifiers or problems typing normally afterward. |
-| Rotated layout | The owner reported a severe failure after rotation. The keyboard occupied about 90% of the screen, leaving Hide controls and a slim picture. Key-row scrolling and tapping in that state were not confirmed. |
+| Landscape keyboard | The owner said the picture remained very small and cluttered. The screenshot showed a thin video strip above the key row and iOS keyboard. The picture was not comfortably readable. |
+| Cursor follow | The owner said the view followed the pointer nicely, particularly along the vertical axis. No jumping was noticed. A separate low-line click was not explicitly confirmed. |
+| Phone movement | Touching the video closed the keyboard, so moving the pointer from the phone while keeping the keyboard open could not be tested. The page closes the keyboard on a pointer-down outside the keyboard controls. |
+| Close and rotate | The owner reported Fit returned and the normal layout came back, including portrait. |
+| Alignment and scaling | Click alignment and centring at a known Windows scale above 100% were not independently confirmed. Saved Windows settings showed no custom scaling value; the active monitor scale was not measured. |
 
-The landscape CSS retains the side rail and title bar when the keyboard is open. This may contribute to the small picture, but the cause was not independently confirmed on iOS.
-
-The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited scan found no known test sentence or common secret patterns in the current run's log. This is not a comprehensive audit. The test changed the Windows clipboard to dummy text; its previous contents were not read or restored.
+The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited scan found no common secret patterns in this run's log. This is not a comprehensive audit.
 ## Questions for the owner
 
 _(empty)_
