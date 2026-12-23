@@ -19,22 +19,21 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-live-page`; the page must be on `main` first, the owner approves that)
+Status: **ready for Codex** (branch `nexus-touch-input`; owner approves the push first)
 
-Goal: first test of the **real Nexus page** (`tools/nexus/`, assets `?v=5`): connect panel, pairing, sign-in and live video, view only. It replaces the temporary test pages. URL: https://justonemorejest.github.io/the-more-you-know/tools/nexus/?v=5
-Copilot tested it in desktop Chrome on Linux against the real companion with a test-pattern encoder: wrong code message, pairing, live video, zoom, disconnect, reconnect with the saved pairing. Never on a real iPhone or the real PC.
+Goal: first test of **mouse control** from the iPhone. The Nexus page (`?v=7`) now has a "Mouse" button (on by default). Trackpad style: one-finger drag moves the PC pointer, tap = left click, two-finger tap = right click, two-finger drag = scroll, tap then touch-and-drag = hold the left button (drag/select). With Mouse off, a finger pans the zoomed view. The companion has a new `AllowInput` setting (default true) and uses Windows SendInput/SetCursorPos. Copilot only tested the message handling on Linux with a fake mouse; the Windows code and the gestures have never run.
 
-Steps for Codex (no admin needed; do not change PATH or firewall; Actions already runs the routine tests):
-1. `git fetch origin && git checkout nexus-live-page && git pull`. Use the existing real config (suggest `libopenh264`, 30 fps, 4000 kbps, or NVENC 6000). `dotnet run -- serve` in `companion\Nexus.Companion`.
-2. Owner, on the iPhone (Tailscale on): open the page (`?v=5`). Enter the PC address. The old test pairing is reused automatically; if not, type `pair` on the PC and use "First time? Pair this phone".
-3. Report: does the panel look right in portrait and landscape, does Connect reach "Live", is the desktop picture centred and zoom/Fit still work, any text that is unreadable or buttons that are hard to tap, any zoom-on-focus when tapping the address box.
-4. Error messages (owner reads each and says if it is clear): (a) wrong pairing code; (b) turn off the companion and tap Connect; (c) with video running, press Ctrl+Alt+Shift+D on the PC; (d) `revoke` the device then Connect; (e) set a wrong PC address.
-5. Lock the phone for 30 seconds while live, unlock: report what the page shows and whether Reconnect works. Switch to another app and back for 10 seconds: same.
-6. Tap Disconnect, then Reconnect. Report timing from tap to first picture.
-7. Check the log for secrets; quit; confirm no leftover ffmpeg process. Optionally revoke the test device.
-8. Write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to a new branch `nexus-live-page-results`, and push. Do not merge.
+Steps for Codex (no admin needed; no PATH or firewall changes):
+1. `git fetch origin && git checkout nexus-touch-input && git pull`. `dotnet run -- serve` in `companion\Nexus.Companion`. The startup line should say `remote input on`.
+2. Owner, on the iPhone: open the page with `?v=7`, Connect. Try each gesture and report what the PC did: move (does the pointer follow the finger, is it too fast or too slow, does it reach all four corners and any second monitor), tap click, two-finger tap right-click menu, scroll in a browser (direction right?), tap-then-drag to select text or move a window, double-click an icon.
+3. Does the pointer land where the picture shows it? Report any offset, especially with Windows display scaling above 100%.
+4. Press Ctrl+Alt+Shift+D mid-drag: is any mouse button left stuck down afterwards? Also lock the phone mid-drag.
+5. Turn Mouse off: does a finger pan the zoomed view again?
+6. Set `"AllowInput": false` in config.json, restart: does the phone still see video, and does the Mouse button disable itself on first touch? (Restore the setting after.)
+7. Does physically using the PC mouse at the same time fight with the phone? (Known gap: no local-priority yet.)
+8. Check the log for secrets, quit the companion, write results below, commit only `docs/HANDOFF.md` (plus any fix, explained) to `nexus-touch-input-results`, push, do not merge.
 
-Note for Codex: GitHub Actions now runs `dotnet test` on a Windows runner for every PR touching `companion/`. Do not spend time on routine test runs unless a task says so; focus on what Actions cannot do (real screen capture, the GPU, Tailscale, the iPhone, Windows key store).
+Note for Codex: Actions already runs the routine tests on a Windows runner for PRs touching `companion/`. Focus on what it cannot do: the real mouse, Windows scaling, the iPhone.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
@@ -62,23 +61,24 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: nexus-live-page-results. Only this handoff document changed.
+Branch: nexus-touch-input-results. Only the handoff document changed on this results branch. The owner approved publication of page-only PR #29 and the remote mouse test. PR #29 was merged; companion code and this results branch were not merged.
 
-The owner tested the real Nexus page in iPhone Safari. Codex observed the Windows companion logs. The existing configuration used libopenh264 at 1280px and 15 fps. Routine tests were left to Actions as requested.
+The owner tested the real iPhone page against the Windows companion. Codex observed the companion logs. Routine tests were skipped as requested.
 
 | Check | Result |
 |---|---|
-| Startup | The first start failed because Tailscale was stopped. After the owner connected it, the companion removed the leftover certificate key and listened on the Tailscale address. |
-| Live page | The owner connected with the saved pairing and saw live desktop video. Both portrait and landscape looked fine. The owner did not separately report address-field zoom on focus. |
-| Zoom and Fit | The owner suggested swiping to move the zoomed view around. Fit returns to the whole desktop. The owner would like easier panning while zoomed. |
-| Lock and app switch | After locking for 30 seconds and switching apps, the page prompted Reconnect. |
-| Disconnect and reconnect | The owner estimated less than one second to the first picture. |
-| Wrong pairing code | Safari showed "That code didn't match. Check the code on the PC and try again." The PC logged WrongCode. |
-| Emergency shortcut | Safari showed "The PC disconnected this phone." The PC logged the hotkey and video ending. |
-| Companion stopped and wrong address | Both showed the same reachability message about Tailscale, the companion and the address. The owner restored the correct address and connected. |
-| Revoked pairing | With approval, Codex revoked the test phone. Safari showed "The PC no longer trusts this phone. Pair again." The PC logged an unknown or revoked device. |
+| Pointer | The owner found speed and feel excellent. The pointer reached all corners and clicks appeared aligned. No second monitor was available. Windows scaling was not independently measured. |
+| Clicks and selection | The owner reported clicks worked and double-tapping opened an empty desktop folder. Text selection felt finicky. |
+| Scroll | Two-finger scrolling worked. The owner would prefer one-finger scrolling. Scroll direction was not separately reported. |
+| Interrupted drag | The owner reported selection stopped both when the emergency shortcut was pressed mid-drag and when the phone was locked mid-drag. The PC logged the emergency disconnect. The physical button state was not measured independently. |
+| Mouse off | The owner confirmed one-finger swiping panned the zoomed view. |
+| Input disabled | With AllowInput false, video still played and the Mouse button greyed out on touch. The original settings were restored byte-for-byte. |
+| Re-enable | After restarting with input on, the existing page kept Mouse disabled. Reloading the page allowed the owner to continue. The current page does not reset the disabled button on reconnect. |
+| Local and remote mouse | The owner felt the mice fought each other, with the physical mouse having more control. Fast local movement made remote steering difficult. This is not a reliable access-control safeguard. |
 
-The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited log pattern scan found no apparent secrets; it is not a comprehensive audit. The phone needs pairing again for future use. No code, firewall or PATH changes were made.
+The owner also reported that the phone keyboard sometimes stayed on screen after a button tap. The current keyboard button only focuses a placeholder input. Keyboard transmission was not part of this mouse test.
+
+The server quit and no companion, test ffmpeg process, listener, backup or certificate marker remained. A limited log scan found no secret assignments, private-key blocks or long hex values. Five code-shaped matches were older encoder log entries from December 22, with none from this run. This is not a comprehensive secret audit. The test phone remains paired.
 ## Questions for the owner
 
 _(empty)_

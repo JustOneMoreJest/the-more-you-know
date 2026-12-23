@@ -39,11 +39,12 @@ public sealed class CompanionServer
     string? _activeDeviceId;
     CancellationTokenSource? _activeCts;
     readonly VideoSourceFactory? _video;
+    readonly IInputInjector? _input;
 
     // video: null means video is unavailable (e.g. ffmpeg missing or not allowed by the settings).
-    public CompanionServer(CompanionConfig config, DeviceStore store, PairingManager pairing, Log log, VideoSourceFactory? video = null)
+    public CompanionServer(CompanionConfig config, DeviceStore store, PairingManager pairing, Log log, VideoSourceFactory? video = null, IInputInjector? input = null)
     {
-        _config = config; _store = store; _pairing = pairing; _log = log; _video = video;
+        _config = config; _store = store; _pairing = pairing; _log = log; _video = video; _input = input;
         _origins = new HashSet<string>(config.AllowedOrigins, StringComparer.OrdinalIgnoreCase);
     }
 
@@ -264,6 +265,8 @@ public sealed class CompanionServer
             try { ws.Abort(); } catch (ObjectDisposedException) { }
         }));
         var buf = new byte[MaxCommandBytes + 1];
+        var held = new HashSet<string>();
+        bool inputLogged = false, inputRefused = false;
         try
         {
             while (ws.State is WebSocketState.Open or WebSocketState.CloseSent)
@@ -280,22 +283,39 @@ public sealed class CompanionServer
                 { await CloseAsync(ws, WebSocketCloseStatus.InvalidPayloadData, "Expected a small text message"); continue; }
 
                 string? action = null;
+                InputCommand? input = null;
                 try
                 {
                     using var doc = JsonDocument.Parse(buf.AsMemory(0, r.Count));
                     var root = doc.RootElement;
-                    if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("type", out var t) && t.GetString() == "video"
-                        && root.TryGetProperty("action", out var a) && a.ValueKind == JsonValueKind.String) action = a.GetString();
+                    if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("type", out var t))
+                    {
+                        if (t.GetString() == "video" && root.TryGetProperty("action", out var a) && a.ValueKind == JsonValueKind.String) action = a.GetString();
+                        else if (t.GetString() == "input") input = InputCommand.Parse(root);
+                    }
                 }
                 catch (JsonException) { }
 
-                if (action == "start") await StartVideoAsync();
+                if (input != null)
+                {
+                    if (_input == null) { if (!inputRefused) { inputRefused = true; await SendJson(new { type = "input", state = "unavailable" }, ct); } continue; }
+                    if (!inputLogged) { inputLogged = true; _log.Info($"Remote input started from '{device.Name}' ({device.Id})"); }
+                    try { input.Apply(_input, held); }
+                    catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+                    { _log.Warn($"Input failed: {e.Message}"); }
+                }
+                else if (action == "start") await StartVideoAsync();
                 else if (action == "stop") { await StopVideoAsync(); await SendJson(new { type = "video", state = "stopped" }, ct); }
                 else await CloseAsync(ws, WebSocketCloseStatus.InvalidPayloadData, "Unknown command");
             }
         }
         catch (Exception e) when (e is WebSocketException or OperationCanceledException) { }
-        finally { await StopVideoAsync(); }
+        finally
+        {
+            await StopVideoAsync();
+            // Never leave a mouse button stuck down on the PC if the phone drops mid-press.
+            if (_input != null) foreach (var b in held.ToList()) try { _input.Button(b, false); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
+        }
     }
 
     static Task SendAsync(WebSocket ws, object message, CancellationToken ct) =>

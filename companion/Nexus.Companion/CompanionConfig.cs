@@ -23,6 +23,8 @@ public sealed class CompanionConfig
 
     // Off by default. Turn on only if you installed a GPL ffmpeg (for libx264) yourself and accept its licence.
     public bool AllowGplFfmpeg { get; set; }
+    // Lets a paired phone move the mouse and click. Turn off for a view-only companion.
+    public bool AllowInput { get; set; } = true;
     // Off by default. Allows binding to non-Tailscale addresses (e.g. 0.0.0.0), which exposes the PC to the local network.
     public bool AllowNonTailscaleBind { get; set; }
 

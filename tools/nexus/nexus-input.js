@@ -97,6 +97,8 @@
   apply();
 
   window.NexusInput = {
+    // Called on every new sign-in so a past "input off" answer doesn't stick after the PC setting changes.
+    reset() { enabled = true; btn.disabled = false; btn.title = ''; apply(); },
     unavailable() { enabled = false; apply(); btn.disabled = true; btn.title = 'The PC has remote input turned off.'; },
   };
 })();
