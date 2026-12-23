@@ -36,12 +36,13 @@ public sealed class FfmpegVideoSource : IVideoSource
         });
     }
 
+    // With remote input on, the phone draws the pointer itself from cursor reports, so the capture leaves it out (no double pointer).
     public static List<string> BuildArgs(CompanionConfig c)
     {
         var a = new List<string>
         {
             "-hide_banner", "-loglevel", "warning",
-            "-f", "gdigrab", "-framerate", c.Fps.ToString(), "-draw_mouse", "1", "-i", "desktop",
+            "-f", "gdigrab", "-framerate", c.Fps.ToString(), "-draw_mouse", c.AllowInput ? "0" : "1", "-i", "desktop",
             "-vf", $"scale={c.Width / 2 * 2}:-2,format=yuv420p", "-c:v", c.Encoder,
         };
         switch (c.Encoder)

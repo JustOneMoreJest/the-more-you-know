@@ -269,14 +269,20 @@ public sealed class CompanionServer
         if (_input != null)
             _ = Task.Run(async () =>
             {
-                (int X, int Y)? last = null;
+                (int X, int Y, string Shape)? last = null;
                 try
                 {
                     while (!cursorCts.IsCancellationRequested)
                     {
                         (int X, int Y)? now = null;
                         try { now = _input.CursorPosition(); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
-                        if (now != null && now != last) { last = now; await SendJson(new { type = "cursor", x = now.Value.X, y = now.Value.Y }, cursorCts.Token); }
+                        if (now != null)
+                        {
+                            string shape = "arrow";
+                            try { shape = _input.CursorShape(); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
+                            var cur = (now.Value.X, now.Value.Y, shape);
+                            if (cur != last) { last = cur; await SendJson(new { type = "cursor", x = cur.Item1, y = cur.Item2, shape }, cursorCts.Token); }
+                        }
                         await Task.Delay(50, cursorCts.Token);
                     }
                 }

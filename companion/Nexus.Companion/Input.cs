@@ -13,6 +13,8 @@ public interface IInputInjector
     void Text(string text);
     // Where the pointer is, in video pixels (null if unknown).
     (int X, int Y)? CursorPosition();
+    // Which standard cursor is showing: arrow, ibeam, hand, wait, cross, resize-ew, resize-ns, resize-nwse, resize-nesw, move, no or hidden.
+    string CursorShape() => "arrow";
     // key is a name from InputCommand.Keys, or one letter/digit (only with modifiers, e.g. Ctrl+C). mods: ctrl, alt, shift.
     void Key(string key, IReadOnlyList<string> mods);
 }
@@ -144,6 +146,30 @@ public sealed class WindowsInputInjector : IInputInjector
     [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint count, Input[] inputs, int size);
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    [StructLayout(LayoutKind.Sequential)] struct CursorInfo { public int Size, Flags; public IntPtr Handle; public Point Pos; }
+    [DllImport("user32.dll")] static extern bool GetCursorInfo(ref CursorInfo info);
+    [DllImport("user32.dll")] static extern IntPtr LoadCursor(IntPtr instance, IntPtr name);
+
+    // Standard system cursors; with no module handle Windows returns shared handles, so they can be compared with the current one.
+    static readonly Lazy<Dictionary<IntPtr, string>> StandardCursors = new(() =>
+    {
+        var map = new Dictionary<IntPtr, string>();
+        foreach (var (id, name) in new[] { (32512, "arrow"), (32513, "ibeam"), (32514, "wait"), (32650, "wait"), (32515, "cross"), (32642, "resize-nwse"), (32643, "resize-nesw"),
+                                           (32644, "resize-ew"), (32645, "resize-ns"), (32646, "move"), (32648, "no"), (32649, "hand") })
+        {
+            var h = LoadCursor(IntPtr.Zero, (IntPtr)id);
+            if (h != IntPtr.Zero) map[h] = name;
+        }
+        return map;
+    });
+
+    public string CursorShape()
+    {
+        var info = new CursorInfo { Size = Marshal.SizeOf<CursorInfo>() };
+        if (!GetCursorInfo(ref info)) return "arrow";
+        if ((info.Flags & 1) == 0) return "hidden"; // CURSOR_SHOWING is not set
+        return StandardCursors.Value.TryGetValue(info.Handle, out var name) ? name : "arrow"; // custom cursors fall back to the arrow
+    }
 
     readonly int _videoWidth;
     readonly LocalPriorityGate _gate = new();

@@ -19,18 +19,19 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-pointer`; owner approves the push first)
+Status: **ready for Codex** (branch `nexus-pointer-only`; owner approves the push first)
 
-Goal: test the **drawn pointer**. The page now draws a small white arrow at the PC pointer's position (from the companion's cursor reports), on top of the picture, constant size at any zoom. New toolbar button **Pointer** (on by default) hides/shows it. Page `?v=19`; no companion change. Copilot only checked placement in desktop Chrome (arrow lands at the right spot, ~17 px wide).
+Goal: test the drawn pointer as the **only** pointer. The companion now starts ffmpeg with `-draw_mouse 0` when `AllowInput` is true (it stays `1` when input is off, because the phone gets no pointer reports then). The Pointer toggle is gone; the arrow is smaller than before (page `?v=22`). The companion also reports which standard cursor is showing (`shape` in the cursor message: arrow, ibeam, hand, wait, cross, resize-*, move, no, hidden) and the page draws a matching icon; custom cursors show as an arrow, a hidden cursor hides the arrow. **Restart the companion** (this is a companion change). 65 tests pass on Linux (new: `CaptureCursorTests`); never run on Windows or the phone.
 
 Steps (no admin; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-pointer && git pull`; run the companion as usual. Owner on iPhone at `?v=19`.
-2. Is the arrow visible? Does it line up with the PC's real pointer (compare to the pointer in the video, if any)? Is there a double pointer, and does the arrow lead or lag the video one?
-3. Drag a finger: does the arrow move instantly and smoothly? Tap to click: does the click land where the arrow is?
-4. Zoom in and out: stays the same size and in the right place? Sideways with the on-page keyboard (follow view): still sensible?
-5. Pointer button: off hides the arrow, on shows it. Is the arrow easy to see on light and dark backgrounds?
-6. Does the arrow disappear or stay stuck after Disconnect and reconnect? (just report)
-7. Do not change code. Write results below, commit only `docs/HANDOFF.md` to `nexus-pointer-results`, push, do not merge.
+1. `git fetch origin && git checkout nexus-pointer-only && git pull`; `dotnet test` in `companion\Nexus.Companion.Tests`, then run the companion. Owner on iPhone at `?v=22` (re-pair if Connect is inactive).
+2. Is there now exactly one pointer? Is the arrow size good (smaller than before)? Is it clearly visible on light and dark areas?
+3. Does the arrow match where clicks land? Move the PC's own mouse: does the arrow follow it too?
+4. Does the arrow show up right after connecting, before anything is touched? (It may only appear after the first mouse move; report.)
+5. Shapes: hover over a text box in Notepad (I-beam), a link in a browser (hand), a window edge (resize arrows), and an app that is busy (hourglass). Does the arrow change to match? Are the icons recognisable and the right size? Does the hotspot (the exact click point) feel right for each?
+6. Zoomed in, and sideways with the on-page keyboard: still fine?
+7. Optional, ask the owner first: set `"AllowInput": false` in `%LOCALAPPDATA%\NexusCompanion\config.json`, restart: does the video show the PC's pointer again (view-only)? Restore the setting afterwards.
+8. Do not change code. Write results below, commit only `docs/HANDOFF.md` to `nexus-pointer-only-results`, push, do not merge.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
@@ -58,24 +59,20 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: `nexus-pointer-results`. Only the handoff document changed for the results.
+Branch: `nexus-pointer-only-results`. Only this handoff document changed for the results.
 
-The owner approved publishing the website files and running the paired-phone test. PR #43 had a documentation conflict, so the approved website-only PR #44 was merged. Codex verified v19 was live and the scripts matched the branch and passed syntax checks. The companion ran as a regular user.
+The owner approved publishing the website files and testing remote input and view-only mode. PR #46 published the website-only changes. Codex verified v22 and the cursor-shape script were live. All 65 Windows automated tests passed using existing packages.
 
-Connect initially appeared inactive on the iPhone. An isolated Edge check showed the button responding, and the PC was listening. The phone needed pairing again. The owner reported that pairing with a new one-time code worked.
-
-| Check | Owner's report |
+| Check | Result |
 |---|---|
-| Pointer alignment | A slight double pointer was visible. The large drawn arrow seemed closer to the true position. |
-| Drag and tap | Felt fine. |
-| Zoom | Arrow appeared to retain its size. |
-| Sideways keyboard | Pointer still worked horizontally. |
-| Pointer toggle and reconnect | Arrow reappeared after toggling and reconnecting. |
-| Layout | The drawn cursor felt too large. The owner considered everything else good. |
+| Normal pointer | Owner reported everything worked. The arrow was visible immediately, before moving the mouse, as long as the Windows cursor was visible. |
+| Size | Owner still finds the drawn cursor a little too large. They prefer roughly the same size as the Windows cursor or slightly larger. |
+| Shapes, zoom, sideways and click alignment | Owner reported general success. Individual shape and hotspot observations were not separately described. |
+| View-only | Owner confirmed the video showed the physical Windows cursor, phone mouse control was greyed out, and only the PC mouse could move it. |
 
-Light and dark background visibility were not separately described. A smaller drawn arrow is suggested for a future iteration. No code was changed for this test.
+The companion was restarted with a temporary view-only settings copy. It exited successfully, the copy was removed, and the original settings remained unchanged with input enabled by default. No companion or ffmpeg process or port 8443 listener remained. A limited scan of 39 recent log lines found no common secret patterns. This was not a comprehensive audit.
 
-The companion exited successfully. Its two video sessions reported 3,747 and 1,969 frames sent, with zero dropped in each. No companion or ffmpeg process or port 8443 listener remained. A limited scan of 18 recent log lines found no common secret patterns. This was not a comprehensive audit.
+No code changes were made for the test. Cursor size remains a requested improvement.
 ## Questions for the owner
 
 _(empty)_

@@ -7,6 +7,18 @@ using Xunit;
 
 namespace Nexus.Companion.Tests;
 
+public class CaptureCursorTests
+{
+    [Theory]
+    [InlineData(true, "0")]
+    [InlineData(false, "1")]
+    public void CaptureDrawsPointerOnlyWhenPhoneCannotDrawIt(bool allowInput, string expected)
+    {
+        var args = FfmpegVideoSource.BuildArgs(new CompanionConfig { AllowInput = allowInput });
+        Assert.Equal(expected, args[args.IndexOf("-draw_mouse") + 1]);
+    }
+}
+
 public class InputCommandTests
 {
     static InputCommand? P(string json) { using var d = JsonDocument.Parse(json); return InputCommand.Parse(d.RootElement); }
@@ -147,6 +159,7 @@ public class InputServerTests : IAsyncLifetime
         Assert.Equal("cursor", doc.RootElement.GetProperty("type").GetString());
         Assert.Equal(123, doc.RootElement.GetProperty("x").GetInt32());
         Assert.Equal(45, doc.RootElement.GetProperty("y").GetInt32());
+        Assert.Equal("arrow", doc.RootElement.GetProperty("shape").GetString());
     }
 
     [Fact] public async Task Invalid_input_closes_the_connection_without_touching_the_injector()
