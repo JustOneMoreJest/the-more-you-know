@@ -60,6 +60,7 @@
     input.hidden = true; input.blur();
     setPressed($('btn-keyboard'), false);
     document.body.classList.remove('kb-open');
+    if (window.NexusInputClearMods) window.NexusInputClearMods();
   }
   document.addEventListener('pointerdown', e => {
     if (!e.target.closest('#btn-keyboard, #keyboard-input, .kb-key')) closeKeyboard();
