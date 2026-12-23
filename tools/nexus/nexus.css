@@ -70,6 +70,12 @@ body.nexus { touch-action: manipulation; -webkit-touch-callout: none; -webkit-us
 body.kb-open .nexus-buttons > :not(#btn-keyboard):not(.kb-key) { display: none; }
 .kb-key { display: none; }
 body.kb-open .kb-key { display: inline-block; }
+/* Keyboard open on a tall screen: drop the title bar and put the keys in one scrolling row so the picture keeps its height. */
+body.kb-open .nexus-bar { display: none; }
+body.kb-open #toolbar-toggle { display: none; }
+body.kb-open .nexus-toolbar { padding: .25rem .5rem; }
+body.kb-open .nexus-buttons { flex-wrap: nowrap; overflow-x: auto; margin-top: 0; -webkit-overflow-scrolling: touch; }
+body.kb-open .nexus-toolbar button { min-height: 40px; white-space: nowrap; flex: none; }
 
 .nexus-kb { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; }
 
@@ -90,6 +96,9 @@ html { -webkit-text-size-adjust: 100%; }
     overflow-y: auto; display: flex; flex-direction: column;
   }
   .nexus-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin-top: .4rem; }
+  body.kb-open .nexus-buttons { display: grid; overflow-x: visible; margin-top: .4rem; }
+  body.kb-open #toolbar-toggle { display: block; }
+  body.kb-open .nexus-bar { display: flex; }
   .nexus-toolbar.collapsed .nexus-buttons { display: none; }
   .nexus-toolbar { width: 15rem; }
   .nexus-toolbar.collapsed { padding-top: .5rem; }

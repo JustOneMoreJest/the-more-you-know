@@ -11,13 +11,15 @@ public interface IInputInjector
     void Wheel(int notches);
     // Types text (any characters), and presses one allow-listed key (see InputCommand.Keys).
     void Text(string text);
-    void Key(string key);
+    // key is a name from InputCommand.Keys, or one letter/digit (only with modifiers, e.g. Ctrl+C). mods: ctrl, alt, shift.
+    void Key(string key, IReadOnlyList<string> mods);
 }
 
 // A validated mouse command from the phone. Anything unexpected is rejected rather than guessed at.
 public sealed class InputCommand
 {
     public const int MaxMove = 2000, MaxWheel = 20, MaxText = 64;
+    public static readonly string[] Modifiers = { "ctrl", "alt", "shift" };
     public static readonly string[] Keys = { "Backspace", "Enter", "Tab", "Escape", "Delete", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End" };
     static readonly string[] Buttons = { "left", "right", "middle" };
 
@@ -26,6 +28,7 @@ public sealed class InputCommand
     public int Y { get; private set; }
     public string Button { get; private set; } = "";
     public string Value { get; private set; } = "";
+    public string[] Mods { get; private set; } = Array.Empty<string>();
     public bool Down { get; private set; }
 
     public static InputCommand? Parse(JsonElement root)
@@ -49,8 +52,23 @@ public sealed class InputCommand
                 if (text.Length is 0 or > MaxText || text.Any(char.IsControl)) return null;
                 return new InputCommand { Kind = "text", Value = text };
             case "key":
-                if (!root.TryGetProperty("key", out var ke) || ke.ValueKind != JsonValueKind.String || !Keys.Contains(ke.GetString())) return null;
-                return new InputCommand { Kind = "key", Value = ke.GetString()! };
+                if (!root.TryGetProperty("key", out var ke) || ke.ValueKind != JsonValueKind.String) return null;
+                var mods = new List<string>();
+                if (root.TryGetProperty("mods", out var m))
+                {
+                    if (m.ValueKind != JsonValueKind.Array || m.GetArrayLength() > Modifiers.Length) return null;
+                    foreach (var item in m.EnumerateArray())
+                    {
+                        var name = item.ValueKind == JsonValueKind.String ? item.GetString() : null;
+                        if (name == null || !Modifiers.Contains(name) || mods.Contains(name)) return null;
+                        mods.Add(name);
+                    }
+                }
+                var key = ke.GetString()!;
+                // A bare letter or digit is only a shortcut key; ordinary typing goes through "text".
+                bool shortcutKey = key.Length == 1 && char.IsAsciiLetterOrDigit(key[0]) && mods.Count > 0;
+                if (!shortcutKey && !Keys.Contains(key)) return null;
+                return new InputCommand { Kind = "key", Value = key, Mods = mods.ToArray() };
             default: return null;
         }
     }
@@ -71,7 +89,7 @@ public sealed class InputCommand
             case "move": injector.MoveBy(X, Y); break;
             case "wheel": injector.Wheel(Y); break;
             case "text": injector.Text(Value); break;
-            case "key": injector.Key(Value); break;
+            case "key": injector.Key(Value, Mods); break;
             case "button":
                 if (Down) held.Add(Button); else held.Remove(Button);
                 injector.Button(Button, Down);
@@ -171,10 +189,19 @@ public sealed class WindowsInputInjector : IInputInjector
         ["ArrowLeft"] = 0x25, ["ArrowUp"] = 0x26, ["ArrowRight"] = 0x27, ["ArrowDown"] = 0x28, ["Delete"] = 0x2E,
     };
 
-    public void Key(string key)
+    const ushort VkControl = 0x11, VkMenu = 0x12, VkShift = 0x10;
+
+    public void Key(string key, IReadOnlyList<string> mods)
     {
-        if (!VirtualKeys.TryGetValue(key, out var vk)) throw new InvalidOperationException("Unknown key.");
-        SendKeys(new[] { Kb(vk, 0, 0), Kb(vk, 0, KeyUp) });
+        ushort vk;
+        if (key.Length == 1 && char.IsAsciiLetterOrDigit(key[0])) vk = char.ToUpperInvariant(key[0]); // VK codes for A-Z and 0-9 are their ASCII values
+        else if (!VirtualKeys.TryGetValue(key, out vk)) throw new InvalidOperationException("Unknown key.");
+        var modKeys = mods.Select(m => m switch { "ctrl" => VkControl, "alt" => VkMenu, "shift" => VkShift, _ => throw new InvalidOperationException("Unknown modifier.") }).ToList();
+        var seq = new List<Input>();
+        foreach (var mk in modKeys) seq.Add(Kb(mk, 0, 0));
+        seq.Add(Kb(vk, 0, 0)); seq.Add(Kb(vk, 0, KeyUp));
+        for (int i = modKeys.Count - 1; i >= 0; i--) seq.Add(Kb(modKeys[i], 0, KeyUp)); // modifiers always come back up in the same batch
+        SendKeys(seq.ToArray());
     }
 
     // Unicode input types the character itself, so it works for any keyboard layout and symbol.

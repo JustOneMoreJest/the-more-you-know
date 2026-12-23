@@ -7,7 +7,7 @@
 <title>Nexus | The More You Know</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../../assets/css/site.css?v=4">
-<link rel="stylesheet" href="nexus.css?v=12">
+<link rel="stylesheet" href="nexus.css?v=13">
 </head>
 <body class="nexus">
 <header class="nexus-bar">
@@ -55,6 +55,14 @@
     <button id="btn-scroll" type="button" aria-pressed="false" title="On: one finger scrolls instead of moving the pointer.">Scroll</button>
     <button id="btn-mouse" type="button" aria-pressed="true" title="On: your finger moves the PC mouse. Off: your finger pans the zoomed view.">Mouse</button>
     <button id="btn-keyboard" type="button" aria-pressed="false">Keyboard</button>
+    <button type="button" class="kb-key" data-combo="c">Copy</button>
+    <button type="button" class="kb-key" data-combo="v">Paste</button>
+    <button type="button" class="kb-key" data-combo="x">Cut</button>
+    <button type="button" class="kb-key" data-combo="a">All</button>
+    <button type="button" class="kb-key" data-combo="z">Undo</button>
+    <button type="button" class="kb-key" data-mod="ctrl" aria-pressed="false" title="Tap, then press the next key. Tap again to cancel.">Ctrl</button>
+    <button type="button" class="kb-key" data-mod="alt" aria-pressed="false" title="Tap, then press the next key. Tap again to cancel.">Alt</button>
+    <button type="button" class="kb-key" data-mod="shift" aria-pressed="false" title="Tap, then press the next key. Tap again to cancel.">Shift</button>
     <button type="button" class="kb-key" data-key="Escape" aria-label="Escape">Esc</button>
     <button type="button" class="kb-key" data-key="Tab" aria-label="Tab">Tab</button>
     <button type="button" class="kb-key" data-key="ArrowLeft" aria-label="Left arrow">&larr;</button>
@@ -65,8 +73,8 @@
     <button id="btn-disconnect" type="button" disabled>Disconnect</button>
   </div>
 </nav>
-<script src="nexus.js?v=12"></script>
-<script src="nexus-connection.js?v=12"></script>
-<script src="nexus-input.js?v=12"></script>
+<script src="nexus.js?v=13"></script>
+<script src="nexus-connection.js?v=13"></script>
+<script src="nexus-input.js?v=13"></script>
 </body>
 </html>
