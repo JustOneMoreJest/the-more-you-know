@@ -7,7 +7,7 @@
 <title>Nexus | The More You Know</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../../assets/css/site.css?v=4">
-<link rel="stylesheet" href="nexus.css?v=18">
+<link rel="stylesheet" href="nexus.css?v=19">
 </head>
 <body class="nexus">
 <header class="nexus-bar">
@@ -38,6 +38,7 @@
   <div id="sizer" class="nexus-sizer">
     <div id="surface" class="nexus-surface">
       <canvas id="screen" class="nexus-screen" width="1280" height="720"></canvas>
+      <svg id="pointer" class="nexus-pointer" viewBox="0 0 12 19" aria-hidden="true" hidden><path d="M1 1v14.5l3.6-3.4 2.4 5.6 2.4-1-2.4-5.5H11z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>
       <div id="waiting" class="nexus-placeholder">Waiting for video&hellip;</div>
     </div>
   </div>
@@ -55,6 +56,7 @@
     <button id="btn-zoom-out" type="button" aria-label="Zoom out">&minus;</button>
     <button id="btn-zoom-in" type="button" aria-label="Zoom in">+</button>
     <button id="btn-scroll" type="button" aria-pressed="false" title="On: one finger scrolls instead of moving the pointer.">Scroll</button>
+    <button id="btn-pointer" type="button" aria-pressed="true" title="On: draws the PC pointer on top of the picture so it moves instantly.">Pointer</button>
     <button id="btn-mouse" type="button" aria-pressed="true" title="On: your finger moves the PC mouse. Off: your finger pans the zoomed view.">Mouse</button>
     <button id="btn-keyboard" type="button" aria-pressed="false">Keyboard</button>
     <button type="button" class="kb-key" data-combo="c">Copy</button>
@@ -75,9 +77,9 @@
     <button id="btn-disconnect" type="button" disabled>Disconnect</button>
   </div>
 </nav>
-<script src="nexus.js?v=18"></script>
-<script src="nexus-connection.js?v=18"></script>
-<script src="nexus-input.js?v=18"></script>
-<script src="nexus-osk.js?v=18"></script>
+<script src="nexus.js?v=19"></script>
+<script src="nexus-connection.js?v=19"></script>
+<script src="nexus-input.js?v=19"></script>
+<script src="nexus-osk.js?v=19"></script>
 </body>
 </html>
