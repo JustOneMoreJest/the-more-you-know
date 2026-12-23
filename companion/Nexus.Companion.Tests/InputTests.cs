@@ -75,6 +75,7 @@ public class InputServerTests : IAsyncLifetime
         public void MoveBy(int dx, int dy) { lock (Calls) Calls.Add($"move {dx},{dy}"); }
         public void Button(string b, bool d) { lock (Calls) Calls.Add($"{b} {(d ? "down" : "up")}"); }
         public void Wheel(int n) { lock (Calls) Calls.Add($"wheel {n}"); }
+        public (int X, int Y)? CursorPosition() => (123, 45);
         public void Text(string t) { lock (Calls) Calls.Add($"text {t}"); }
         public void Key(string k, IReadOnlyList<string> m) { lock (Calls) Calls.Add($"key {string.Join("+", m.Append(k))}"); }
         public string[] Snapshot() { lock (Calls) return Calls.ToArray(); }
@@ -136,12 +137,24 @@ public class InputServerTests : IAsyncLifetime
         Assert.Equal("left up", _rec.Snapshot()[5]);
     }
 
+    [Fact] public async Task The_phone_is_told_where_the_pointer_is()
+    {
+        using var ws = await SignInAsync();
+        var buf = new byte[1024];
+        var r = await ws.ReceiveAsync(buf, new CancellationTokenSource(5000).Token);
+        using var doc = JsonDocument.Parse(Encoding.UTF8.GetString(buf, 0, r.Count));
+        Assert.Equal("cursor", doc.RootElement.GetProperty("type").GetString());
+        Assert.Equal(123, doc.RootElement.GetProperty("x").GetInt32());
+        Assert.Equal(45, doc.RootElement.GetProperty("y").GetInt32());
+    }
+
     [Fact] public async Task Invalid_input_closes_the_connection_without_touching_the_injector()
     {
         using var ws = await SignInAsync();
         await SendAsync(ws, new { type = "input", kind = "move", dx = 999999, dy = 0 });
         var buf = new byte[1024];
-        var r = await ws.ReceiveAsync(buf, new CancellationTokenSource(5000).Token);
+        WebSocketReceiveResult r;
+        do { r = await ws.ReceiveAsync(buf, new CancellationTokenSource(5000).Token); } while (r.MessageType == WebSocketMessageType.Text); // skip cursor updates
         Assert.Equal(WebSocketMessageType.Close, r.MessageType);
         Assert.Empty(_rec.Snapshot());
     }

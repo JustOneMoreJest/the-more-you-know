@@ -264,6 +264,24 @@ public sealed class CompanionServer
             await Task.Delay(2000);
             try { ws.Abort(); } catch (ObjectDisposedException) { }
         }));
+        // Tell the phone where the pointer is (about 20 times a second, only when it changed) so it can draw or follow it.
+        using var cursorCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        if (_input != null)
+            _ = Task.Run(async () =>
+            {
+                (int X, int Y)? last = null;
+                try
+                {
+                    while (!cursorCts.IsCancellationRequested)
+                    {
+                        (int X, int Y)? now = null;
+                        try { now = _input.CursorPosition(); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
+                        if (now != null && now != last) { last = now; await SendJson(new { type = "cursor", x = now.Value.X, y = now.Value.Y }, cursorCts.Token); }
+                        await Task.Delay(50, cursorCts.Token);
+                    }
+                }
+                catch (Exception e) when (e is OperationCanceledException or WebSocketException or ObjectDisposedException) { }
+            });
         var buf = new byte[MaxCommandBytes + 1];
         var held = new HashSet<string>();
         bool inputLogged = false, inputRefused = false;
@@ -312,6 +330,7 @@ public sealed class CompanionServer
         catch (Exception e) when (e is WebSocketException or OperationCanceledException) { }
         finally
         {
+            cursorCts.Cancel();
             await StopVideoAsync();
             // Never leave a mouse button stuck down on the PC if the phone drops mid-press.
             if (_input != null) foreach (var b in held.ToList()) try { _input.Button(b, false); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }

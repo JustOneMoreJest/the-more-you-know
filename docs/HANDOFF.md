@@ -19,23 +19,17 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-shortcuts`; owner approves the push first)
+Status: **ready for Codex** (branch `nexus-follow-cursor`; owner approves the push first)
 
-Goal: test **keyboard shortcuts** and the **compact keyboard layout**. Page `?v=13`.
-- New buttons while the keyboard is open: Copy, Paste, Cut, All, Undo (Ctrl+C/V/X/A/Z), and one-shot Ctrl, Alt, Shift (tap, then the next key you type or tap, e.g. Ctrl then phone key "f"; Shift then an arrow selects). Windows key and function keys are deliberately not included (Win+L would lock the PC).
-- Layout: with the keyboard open in portrait, the title bar and "Hide controls" are hidden and all keys sit in one sideways-scrolling row, so the picture stays larger. Landscape keeps the side rail.
-- Also re-test the Esc/Tab/arrow/Del buttons, which did nothing last time (fix in v12).
+Goal: fix for the tiny picture when typing with the phone sideways. The companion now reports the PC pointer position (about 20 times a second, only when it changes; message `{"type":"cursor","x","y"}` in video pixels). With the keyboard open in landscape the page enlarges the picture (1.5x the width-fit) and keeps the pointer centred; closing the keyboard restores the old zoom. Page `?v=15`. This also prepares the phone-drawn pointer (not built yet). Copilot only unit-tested the message on Linux; the Windows position code and the iPhone behaviour have never run.
 
 Steps (no admin; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-shortcuts && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion`.
-2. Owner on iPhone (`?v=13`): in Notepad type a sentence, tap All, Copy, click at the end, Paste; then Cut, Undo. Report each.
-3. Ctrl button then type `a` on the phone keyboard (select all); Shift then an arrow (select); Alt then Tab is allowed to behave however Windows does, report it.
-4. Esc, Tab, arrows, Del buttons: do they work now and does the keyboard stay open?
-5. Is any modifier ever left stuck on the PC afterwards (type normally, check capitals/shortcuts behave normally)? Does a lit modifier button clear when the keyboard closes?
-6. Layout: in portrait with the keyboard open, how big is the picture, can you scroll the key row, is everything tappable? Same in landscape; after closing, does the normal toolbar and title bar return?
-7. Check the log for secrets (typed text must not appear), quit, write results below, commit only `docs/HANDOFF.md` to `nexus-shortcuts-results`, push, do not merge.
-
-Note for Codex: Actions runs the routine tests on PRs touching `companion/`; focus on the real keyboard and the iPhone.
+1. `git fetch origin && git checkout nexus-follow-cursor && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion` (the companion code changed, so it must be restarted).
+2. Owner on iPhone (`?v=15`, confirm it reloaded), sideways, Notepad open. Tap Keyboard. Is the picture now big enough to read what you type, and does it show the area around the pointer? Click on a text line low on the screen: does the view jump to it?
+3. Move the pointer from the phone (Mouse on) while the keyboard is open: does the view follow smoothly or jitter? Move the PC mouse: same?
+4. Close the keyboard: does the earlier zoom (Fit) return? Rotate portrait with the keyboard open: normal layout?
+5. Does the picture alignment of the pointer match clicks (as before)? With Windows display scaling above 100%, does the view centre on the real pointer or drift off?
+6. Check the log for secrets, quit, write results below, commit only `docs/HANDOFF.md` to `nexus-follow-cursor-results`, push, do not merge.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
