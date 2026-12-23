@@ -63,7 +63,7 @@
         : `<path d="${d}" ${style} stroke="#000" stroke-width="4"/><path d="${d}" ${style} stroke="#fff" stroke-width="2"/>`;
     }
     const k = REMOTE_W / lastCursor.w;
-    pointer.style.transform = `translate(${lastCursor.x * k}px, ${lastCursor.y * k}px) scale(${0.9 / scale}) translate(${-hx}px, ${-hy}px)`;
+    pointer.style.transform = `translate(${lastCursor.x * k}px, ${lastCursor.y * k}px) scale(${0.65 / scale}) translate(${-hx}px, ${-hy}px)`;
     pointer.removeAttribute('hidden');
   }
 
