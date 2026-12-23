@@ -1,6 +1,6 @@
 // Nexus on-screen keyboard: a compact PC-style keyboard under the picture, so the iPhone keyboard
 // (which can cover most of a sideways screen) is not needed. It sends through window.NexusKeys (nexus-input.js).
-// Ctrl, Alt and Shift are one-shot: tap one, then the next key. Holding Backspace, Del or an arrow repeats it.
+// Ctrl, Alt and Shift are one-shot: tap one, then the next key. Caps toggles capital letters. Holding Backspace, Del or an arrow repeats it.
 (function () {
   const osk = document.getElementById('osk');
   if (!osk || !window.NexusKeys) return;
@@ -14,17 +14,24 @@
     [['Esc', 'k', 'Escape', 'wide'], ...ch("asdfghjkl;'"), ['Enter', 'k', 'Enter', 'wide']],
     [['Shift', 'm', 'shift', 'wide'], ...ch('zxcvbnm,./'), ['\u2191', 'k', 'ArrowUp'], ['Del', 'k', 'Delete']],
     [['Ctrl', 'm', 'ctrl', 'wide'], ['Alt', 'm', 'alt', 'wide'], ['Space', 'c', ' ', 'xwide'], ['\u2190', 'k', 'ArrowLeft'], ['\u2193', 'k', 'ArrowDown'], ['\u2192', 'k', 'ArrowRight'],
-      ['Phone', 'a', 'native', 'wide'], ['Close', 'a', 'close', 'wide']],
+      ['Caps', 'a', 'caps', 'wide'], ['Close', 'a', 'close', 'wide']],
   ];
   const REPEAT = new Set(['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
   const charKeys = [];
+  let caps = false;
 
   function press(kind, value) {
-    if (kind === 'c') K.char(value);
+    if (kind === 'c') {
+      const m = K.mods();
+      if (caps && /^[a-z]$/.test(value) && !m.has('ctrl') && !m.has('alt')) {
+        // Caps Lock flips the case; Shift on top of it flips it back.
+        if (m.has('shift')) { K.toggleMod('shift'); K.char(value); } else K.char(value.toUpperCase());
+      } else K.char(value);
+    }
     else if (kind === 'k') K.key(value);
     else if (kind === 'm') K.toggleMod(value);
     else if (value === 'close') window.NexusKeyboard.set('none');
-    else if (value === 'native') window.NexusKeyboard.set('native');
+    else if (value === 'caps') { caps = !caps; repaint(); }
   }
 
   for (const row of ROWS) {
@@ -36,6 +43,7 @@
       b.className = 'osk-key' + (size ? ' ' + size : '');
       b.textContent = label;
       b.setAttribute('aria-label', kind === 'c' && value === ' ' ? 'Space' : label);
+      if (value === 'caps') { b.dataset.caps = '1'; b.setAttribute('aria-pressed', 'false'); }
       if (kind === 'm') { b.dataset.mod = value; b.setAttribute('aria-pressed', 'false'); }
       if (kind === 'c' && value !== ' ') charKeys.push([b, value]);
       let timer = 0, interval = 0;
@@ -59,7 +67,12 @@
   function repaint() {
     const mods = K.mods();
     const shift = mods.has('shift') && !mods.has('ctrl') && !mods.has('alt');
-    for (const [b, value] of charKeys) b.textContent = shift ? K.shifted(value) : value;
+    for (const [b, value] of charKeys) {
+      const letter = /^[a-z]$/.test(value);
+      b.textContent = letter ? (shift !== caps ? value.toUpperCase() : value) : (shift ? K.shifted(value) : value);
+    }
+    const capsKey = osk.querySelector('[data-caps]');
+    if (capsKey) capsKey.setAttribute('aria-pressed', String(caps));
     osk.querySelectorAll('[data-mod]').forEach(b => b.setAttribute('aria-pressed', String(mods.has(b.dataset.mod))));
   }
   window.addEventListener('nexus-mods', repaint);
