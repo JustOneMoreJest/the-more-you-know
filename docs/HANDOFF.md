@@ -19,18 +19,21 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-keyboard`; owner approves the push first)
+Status: **ready for Codex** (branch `nexus-shortcuts`; owner approves the push first)
 
-Goal: first test of **typing from the iPhone**. Page `?v=11`. The Keyboard button opens the phone keyboard; what you type is sent to the PC as text (any characters, via Windows Unicode input), and Backspace/Enter/Tab/Esc/arrows/Delete are sent as keys. While the keyboard is open the toolbar shows Keyboard plus Esc, Tab, arrows and Del. Not built: Ctrl/Alt/Windows combos (copy/paste shortcuts) and function keys. Copilot only unit-tested the message handling on Linux; the Windows keyboard code and the iOS typing events have never run.
+Goal: test **keyboard shortcuts** and the **compact keyboard layout**. Page `?v=13`.
+- New buttons while the keyboard is open: Copy, Paste, Cut, All, Undo (Ctrl+C/V/X/A/Z), and one-shot Ctrl, Alt, Shift (tap, then the next key you type or tap, e.g. Ctrl then phone key "f"; Shift then an arrow selects). Windows key and function keys are deliberately not included (Win+L would lock the PC).
+- Layout: with the keyboard open in portrait, the title bar and "Hide controls" are hidden and all keys sit in one sideways-scrolling row, so the picture stays larger. Landscape keeps the side rail.
+- Also re-test the Esc/Tab/arrow/Del buttons, which did nothing last time (fix in v12).
 
 Steps (no admin; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-keyboard && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion`.
-2. Owner on iPhone (`?v=11`): tap a text field on the PC (Notepad is ideal), tap Keyboard, type a sentence with capitals, digits and punctuation. Report anything missing, doubled, or wrong.
-3. Backspace (also when the phone's own box is empty), Enter (new line), Tab, arrow keys, Del, Esc in Notepad or a browser address bar.
-4. Autocorrect/predictive text and dictation: do suggestions cause wrong or doubled text? Try an accented letter (long-press e) and an emoji.
-5. Type into a password field or an elevated (admin) window: report what happens (Windows may refuse; that is expected for admin windows).
-6. Close the keyboard (Keyboard button, or tap the video): do the other toolbar buttons return and the picture look normal in portrait and landscape?
-7. Check the log for secrets (typed text must NOT appear in it), quit, write results below, commit only `docs/HANDOFF.md` to `nexus-keyboard-results`, push, do not merge.
+1. `git fetch origin && git checkout nexus-shortcuts && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion`.
+2. Owner on iPhone (`?v=13`): in Notepad type a sentence, tap All, Copy, click at the end, Paste; then Cut, Undo. Report each.
+3. Ctrl button then type `a` on the phone keyboard (select all); Shift then an arrow (select); Alt then Tab is allowed to behave however Windows does, report it.
+4. Esc, Tab, arrows, Del buttons: do they work now and does the keyboard stay open?
+5. Is any modifier ever left stuck on the PC afterwards (type normally, check capitals/shortcuts behave normally)? Does a lit modifier button clear when the keyboard closes?
+6. Layout: in portrait with the keyboard open, how big is the picture, can you scroll the key row, is everything tappable? Same in landscape; after closing, does the normal toolbar and title bar return?
+7. Check the log for secrets (typed text must not appear), quit, write results below, commit only `docs/HANDOFF.md` to `nexus-shortcuts-results`, push, do not merge.
 
 Note for Codex: Actions runs the routine tests on PRs touching `companion/`; focus on the real keyboard and the iPhone.
 
@@ -60,21 +63,24 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: nexus-keyboard-results. Only this handoff document changed on the results branch. The owner approved page-only PR #33, which was merged. Companion code and this results branch were not merged.
+Branch: nexus-shortcuts-results. Only this handoff document changed on the results branch. The owner approved page-only PR #35, which was merged. Companion code and the results branch were not merged.
 
-The public v11 page was verified live. Codex started the Windows companion with remote input on. The owner tested from iPhone Safari against Notepad and an offline dummy password field. Routine tests were left to Actions.
+The public v13 page was verified live. Codex started the Windows companion with remote input on. The owner tested iPhone Safari against blank Notepad. Routine tests were left to Actions.
 
 | Check | Result |
 |---|---|
-| Normal text | The owner said the sentence appeared correctly. Accented é and the emoji also appeared correctly without doubling. |
-| Native iPhone keys | The owner reported the iPhone keyboard's Backspace and Enter worked. Empty-box Backspace was not independently verified. |
-| Extra-key buttons | The owner reported the on-page buttons closed the phone keyboard and did nothing in Notepad. Individual Tab, arrow, Del and Esc delivery was not verified. The page closes the input on blur, which may be responsible for losing button clicks. |
-| Suggestions | The owner did not see iPhone suggestions. The input currently has autocorrect disabled. |
-| Dictation | The owner declined voice testing. |
-| Dummy password field | The owner saw masked dots. The offline field used made-up text. No real credentials or administrator windows were used. |
-| Keyboard close | The owner reported video and toolbar returned to normal after closing the keyboard. Portrait and landscape were not separately reported. The owner previously found video too small while typing. |
+| All and Copy | The owner saw the dummy sentence highlighted. Codex verified the clipboard matched the known dummy sentence without displaying its contents. |
+| Paste, Cut, Undo | The owner reported all three worked. |
+| Ctrl+A | The owner reported selection worked. |
+| Shift+arrow | The owner saw the final digit selected. |
+| Alt+Tab | The owner saw the tab lose focus. Switching between the intended Windows windows was not confirmed. |
+| Esc, Tab, arrows, Del | The owner reported all worked and the phone keyboard stayed open. |
+| Modifier release | The owner reported no stuck modifiers or problems typing normally afterward. |
+| Rotated layout | The owner reported a severe failure after rotation. The keyboard occupied about 90% of the screen, leaving Hide controls and a slim picture. Key-row scrolling and tapping in that state were not confirmed. |
 
-The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited scan found no known test phrases or common secret patterns in this run's log. This is not a comprehensive audit. The disposable local test page was removed.
+The landscape CSS retains the side rail and title bar when the keyboard is open. This may contribute to the small picture, but the cause was not independently confirmed on iOS.
+
+The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited scan found no known test sentence or common secret patterns in the current run's log. This is not a comprehensive audit. The test changed the Windows clipboard to dummy text; its previous contents were not read or restored.
 ## Questions for the owner
 
 _(empty)_
