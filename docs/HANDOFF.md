@@ -19,19 +19,18 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-osk`; owner approves the push first)
+Status: **ready for Codex** (branch `nexus-caps`, PR #41; owner approved the push)
 
-Goal: test the new **on-page PC-style keyboard** (the owner's idea, after sideways typing with the iPhone keyboard felt wrong). Page `?v=17`. The Keyboard button now opens our own 5-row keyboard under the picture (numbers, QWERTY, Tab, Esc, Enter, Backspace, Shift, Ctrl, Alt, Space, arrows, Del) instead of the iPhone keyboard. Ctrl/Alt/Shift are one-shot (tap, then the next key); Shift shows the shifted characters; holding Backspace/Del/arrows repeats. "Phone" switches to the iPhone keyboard (emoji, dictation, accents); "Close" closes it. The normal toolbar is hidden while it is open. Copilot checked the layout in desktop Chrome (sideways 844x390: picture area 231 px high, keyboard 159 px) and the messages it sends; never on an iPhone or the real PC. The companion gained a `Space` key (restart it).
+Goal: test the new **Caps** key on the on-page keyboard (replaces the old Phone key). Page `?v=18` (confirm it reloaded; the Phone key should be gone). Page-only change: no companion restart needed beyond the usual run. Copilot only checked the logic with a fake page.
 
 Steps (no admin; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-osk && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion`.
-2. Owner on iPhone (`?v=17`, confirm it reloaded), sideways, Notepad open. Tap Keyboard. Report plainly: how big is the picture, are the keys big enough to hit, can you type a sentence with capitals, digits and punctuation (`,.;'/[]-=` and shifted `!@#$%^&*()`), does Space/Enter/Backspace work, does holding Backspace repeat?
-3. Shortcuts: Ctrl then `a`, Ctrl then `c`, Ctrl then `v`, Ctrl then `z`; Shift then an arrow; Alt then Tab. Does a lit modifier clear after one key? Any stuck modifier?
-4. Pointer: with the keyboard open drag a finger on the picture: does the pointer move and the view follow the pointer? Tap to click lower in Notepad.
-5. "Phone" key: does the iPhone keyboard appear? Then close it via the Keyboard button (does the toolbar return?). "Close" key on the on-page keyboard: does the normal toolbar and Fit view return? Repeat in portrait.
-6. Fast typing: any dropped or doubled characters? Any accidental page zoom, text selection, or magnifier on double-tapping keys?
-7. Owner's verdict: is this better than the iPhone keyboard sideways? What is missing (F-keys, Win key, symbols, bigger keys, a caps-lock)? Do not change code; Copilot will iterate.
-8. Check the log for secrets (typed text must not appear), quit, write results below, commit only `docs/HANDOFF.md` to `nexus-osk-results`, push, do not merge.
+1. `git fetch origin && git checkout nexus-caps && git pull`; run the companion as usual. Owner on iPhone, Notepad open, Keyboard button, sideways then portrait.
+2. Tap Caps: does it light up? Type `abc`: capitals `ABC`? Digits and punctuation unaffected?
+3. With Caps on, tap Shift then `d`: lowercase `d`? Does Shift clear afterwards?
+4. With Caps on, Ctrl then `a` / `c` / `v`: shortcuts still work (not affected)?
+5. Tap Caps again: lights off, lowercase typing again. Does Caps stay on across Close and reopening the keyboard (either is fine, just report)?
+6. Any layout problem: Caps key readable/tappable, row not overflowing in either orientation?
+7. Do not change code. Write results below, commit only `docs/HANDOFF.md` to `nexus-caps-results`, push, do not merge.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
