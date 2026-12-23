@@ -58,20 +58,24 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: `nexus-osk-results`. Only this handoff document changed for the results.
+Branch: `nexus-pointer-results`. Only the handoff document changed for the results.
 
-The approved page-only publication was merged in PRs #39 and #40. Codex verified the version 17 page and keyboard mode handler were publicly available, then started the existing companion as a regular user with remote input enabled. The owner tested on iPhone Safari and reported that everything functioned, including the follow-up shortcut checks.
+The owner approved publishing the website files and running the paired-phone test. PR #43 had a documentation conflict, so the approved website-only PR #44 was merged. Codex verified v19 was live and the scripts matched the branch and passed syntax checks. The companion ran as a regular user.
 
-| Check | Result |
+Connect initially appeared inactive on the iPhone. An isolated Edge check showed the button responding, and the PC was listening. The phone needed pairing again. The owner reported that pairing with a new one-time code worked.
+
+| Check | Owner's report |
 |---|---|
-| On-page keyboard | Owner reported everything functioned. Individual key sizes and picture dimensions were not separately measured. |
-| Ctrl+A/C/V/Z, Shift+arrow, Alt+Tab | Owner reported copying, then confirmed all follow-up checks worked. |
-| Pointer, Phone, Close, portrait and fast typing | Covered by the owner's general confirmation. Individual observations were not supplied. |
-| Layout feedback | Owner suggested replacing Phone with a persistent Caps Lock key because the native phone keyboard is no longer wanted. |
+| Pointer alignment | A slight double pointer was visible. The large drawn arrow seemed closer to the true position. |
+| Drag and tap | Felt fine. |
+| Zoom | Arrow appeared to retain its size. |
+| Sideways keyboard | Pointer still worked horizontally. |
+| Pointer toggle and reconnect | Arrow reappeared after toggling and reconnecting. |
+| Layout | The drawn cursor felt too large. The owner considered everything else good. |
 
-The companion exited successfully and reported 10,925 video frames sent and zero dropped. No companion or ffmpeg process or port 8443 listener remained. A limited scan of nine recent log lines found no match for the suggested test phrase or common secret patterns. This was not a comprehensive audit. Clipboard contents were not inspected.
+Light and dark background visibility were not separately described. A smaller drawn arrow is suggested for a future iteration. No code was changed for this test.
 
-No code changes were made for the results. Caps Lock remains a proposed improvement for Copilot to implement and test.
+The companion exited successfully. Its two video sessions reported 3,747 and 1,969 frames sent, with zero dropped in each. No companion or ffmpeg process or port 8443 listener remained. A limited scan of 18 recent log lines found no common secret patterns. This was not a comprehensive audit.
 ## Questions for the owner
 
 _(empty)_
