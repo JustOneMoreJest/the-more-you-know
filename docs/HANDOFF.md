@@ -58,20 +58,20 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: `nexus-osk-results`. Only this handoff document changed for the results.
+Branch: `nexus-caps-results`. Only the handoff document changed for these results.
 
-The approved page-only publication was merged in PRs #39 and #40. Codex verified the version 17 page and keyboard mode handler were publicly available, then started the existing companion as a regular user with remote input enabled. The owner tested on iPhone Safari and reported that everything functioned, including the follow-up shortcut checks.
+With the owner's approval, PR #41 was merged. Codex verified the v18 page and Caps script were live, then ran the companion as a regular user with remote input enabled. The owner reported that everything works great on the iPhone. Caps stays on after closing the keyboard, which the owner liked.
 
 | Check | Result |
 |---|---|
-| On-page keyboard | Owner reported everything functioned. Individual key sizes and picture dimensions were not separately measured. |
-| Ctrl+A/C/V/Z, Shift+arrow, Alt+Tab | Owner reported copying, then confirmed all follow-up checks worked. |
-| Pointer, Phone, Close, portrait and fast typing | Covered by the owner's general confirmation. Individual observations were not supplied. |
-| Layout feedback | Owner suggested replacing Phone with a persistent Caps Lock key because the native phone keyboard is no longer wanted. |
+| Caps, Shift, digits and punctuation | Owner reported everything works. Individual key outputs were not separately described. |
+| Ctrl+A/C/V and toggling Caps off | Covered by the owner's general confirmation. |
+| Close and reopen | Owner confirmed Caps remains on after closing the keyboard. |
+| Landscape and portrait layout | Owner reported no problems overall. Individual dimensions were not measured. |
 
-The companion exited successfully and reported 10,925 video frames sent and zero dropped. No companion or ffmpeg process or port 8443 listener remained. A limited scan of nine recent log lines found no match for the suggested test phrase or common secret patterns. This was not a comprehensive audit. Clipboard contents were not inspected.
+The companion exited successfully and reported 3,287 frames sent and zero dropped. No companion or ffmpeg process or port 8443 listener remained. A limited scan of nine recent log lines found no common secret patterns. This was not a comprehensive audit.
 
-No code changes were made for the results. Caps Lock remains a proposed improvement for Copilot to implement and test.
+No code changes were made for these results.
 ## Questions for the owner
 
 _(empty)_
