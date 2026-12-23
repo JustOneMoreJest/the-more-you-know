@@ -24,13 +24,13 @@ Status: **ready for Codex** (branch `nexus-feel-fixes`; owner approves the push 
 Goal: test three fixes from the last mouse test. Page is `?v=9`.
 1. New **Scroll** button: when on, a one-finger drag scrolls instead of moving the pointer (two-finger scroll still works).
 2. **Local priority** in the companion: when the PC's own mouse moves the pointer, phone movement and scrolling are ignored until the PC mouse has been still for about 1.5 s. Clicks already in progress are still released.
-3. The phone keyboard now closes when you tap anywhere other than the Keyboard button.
+3. The phone keyboard now closes when you tap anywhere other than the Keyboard button, and while it is open the page shrinks to the visible area so the toolbar stays above the keyboard (owner's problem: the keyboard covered the buttons so you could not tap out).
 
 Steps (no admin; no PATH or firewall changes):
 1. `git fetch origin && git checkout nexus-feel-fixes && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion`.
 2. Owner on iPhone (`?v=9`): turn Scroll on, scroll a long page with one finger; direction right? Turn Scroll off, pointer moves again?
 3. Move the pointer from the phone, then grab the PC mouse and move it: does the PC mouse win cleanly, and does the phone take over again about 1.5 s after you let go? Does anything feel stuck, or is the 1.5 s too long or short?
-4. Open the keyboard button, then tap Fit or the video: does the keyboard close?
+4. Open the keyboard button in portrait and landscape: is the toolbar (with the Keyboard button) still visible above the keyboard? Tap Keyboard again, or tap the video: does it close and the layout return to normal?
 5. Check the log for secrets, quit, write results below, commit only `docs/HANDOFF.md` to `nexus-feel-fixes-results`, push, do not merge.
 
 Note for Codex: Actions runs the routine tests on PRs touching `companion/`; focus on the real mouse and the iPhone.

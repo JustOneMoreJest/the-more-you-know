@@ -64,6 +64,21 @@
   });
   $('keyboard-input').addEventListener('blur', closeKeyboard);
 
+  // iOS draws the keyboard over the page. Shrink the page to the visible area while it is open so the
+  // toolbar (and its Keyboard button) stays above the keyboard and you can always tap out.
+  function fitToVisible() {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const open = !$('keyboard-input').hidden && vv.height < window.innerHeight - 100;
+    document.body.style.height = open ? vv.height + 'px' : '';
+    if (open) window.scrollTo(0, 0);
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitToVisible);
+    window.visualViewport.addEventListener('scroll', fitToVisible);
+  }
+  $('btn-keyboard').addEventListener('click', () => setTimeout(fitToVisible, 300));
+
   $('toolbar-toggle').onclick = e => {
     const collapsed = toolbar.classList.toggle('collapsed');
     e.currentTarget.setAttribute('aria-expanded', String(!collapsed));
