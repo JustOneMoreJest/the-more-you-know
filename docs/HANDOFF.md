@@ -63,21 +63,24 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: nexus-keyboard-results. Only this handoff document changed on the results branch. The owner approved page-only PR #33, which was merged. Companion code and this results branch were not merged.
+Branch: nexus-shortcuts-results. Only this handoff document changed on the results branch. The owner approved page-only PR #35, which was merged. Companion code and the results branch were not merged.
 
-The public v11 page was verified live. Codex started the Windows companion with remote input on. The owner tested from iPhone Safari against Notepad and an offline dummy password field. Routine tests were left to Actions.
+The public v13 page was verified live. Codex started the Windows companion with remote input on. The owner tested iPhone Safari against blank Notepad. Routine tests were left to Actions.
 
 | Check | Result |
 |---|---|
-| Normal text | The owner said the sentence appeared correctly. Accented é and the emoji also appeared correctly without doubling. |
-| Native iPhone keys | The owner reported the iPhone keyboard's Backspace and Enter worked. Empty-box Backspace was not independently verified. |
-| Extra-key buttons | The owner reported the on-page buttons closed the phone keyboard and did nothing in Notepad. Individual Tab, arrow, Del and Esc delivery was not verified. The page closes the input on blur, which may be responsible for losing button clicks. |
-| Suggestions | The owner did not see iPhone suggestions. The input currently has autocorrect disabled. |
-| Dictation | The owner declined voice testing. |
-| Dummy password field | The owner saw masked dots. The offline field used made-up text. No real credentials or administrator windows were used. |
-| Keyboard close | The owner reported video and toolbar returned to normal after closing the keyboard. Portrait and landscape were not separately reported. The owner previously found video too small while typing. |
+| All and Copy | The owner saw the dummy sentence highlighted. Codex verified the clipboard matched the known dummy sentence without displaying its contents. |
+| Paste, Cut, Undo | The owner reported all three worked. |
+| Ctrl+A | The owner reported selection worked. |
+| Shift+arrow | The owner saw the final digit selected. |
+| Alt+Tab | The owner saw the tab lose focus. Switching between the intended Windows windows was not confirmed. |
+| Esc, Tab, arrows, Del | The owner reported all worked and the phone keyboard stayed open. |
+| Modifier release | The owner reported no stuck modifiers or problems typing normally afterward. |
+| Rotated layout | The owner reported a severe failure after rotation. The keyboard occupied about 90% of the screen, leaving Hide controls and a slim picture. Key-row scrolling and tapping in that state were not confirmed. |
 
-The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited scan found no known test phrases or common secret patterns in this run's log. This is not a comprehensive audit. The disposable local test page was removed.
+The landscape CSS retains the side rail and title bar when the keyboard is open. This may contribute to the small picture, but the cause was not independently confirmed on iOS.
+
+The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited scan found no known test sentence or common secret patterns in the current run's log. This is not a comprehensive audit. The test changed the Windows clipboard to dummy text; its previous contents were not read or restored.
 ## Questions for the owner
 
 _(empty)_
