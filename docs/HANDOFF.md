@@ -60,17 +60,21 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: nexus-feel-fixes-results. Only the handoff document changed on this results branch. The owner approved publishing the page-only PR #31, which was merged. Companion code and the results branch were left unmerged.
+Branch: nexus-keyboard-results. Only this handoff document changed on the results branch. The owner approved page-only PR #33, which was merged. Companion code and this results branch were not merged.
 
-The public v9 page was verified live. Codex started the Windows companion with remote input on. The owner tested the iPhone page; the PC logged sign-in, video start and remote input. Routine tests were left to Actions.
+The public v11 page was verified live. Codex started the Windows companion with remote input on. The owner tested from iPhone Safari against Notepad and an offline dummy password field. Routine tests were left to Actions.
 
 | Check | Result |
 |---|---|
-| Scroll | The owner reported the fixes worked, including one-finger Scroll and returning to pointer movement. Scroll direction was not separately described. |
-| Local priority | The owner reported it worked. The 1.5-second handoff was not independently timed. |
-| Keyboard | The owner preferred a different layout. While the keyboard is open, hide or replace the other toolbar buttons and let the keyboard use the space it needs. Restore the buttons when it closes and keep the video picture visible throughout. Portrait and landscape details were not separately reported. |
+| Normal text | The owner said the sentence appeared correctly. Accented é and the emoji also appeared correctly without doubling. |
+| Native iPhone keys | The owner reported the iPhone keyboard's Backspace and Enter worked. Empty-box Backspace was not independently verified. |
+| Extra-key buttons | The owner reported the on-page buttons closed the phone keyboard and did nothing in Notepad. Individual Tab, arrow, Del and Esc delivery was not verified. The page closes the input on blur, which may be responsible for losing button clicks. |
+| Suggestions | The owner did not see iPhone suggestions. The input currently has autocorrect disabled. |
+| Dictation | The owner declined voice testing. |
+| Dummy password field | The owner saw masked dots. The offline field used made-up text. No real credentials or administrator windows were used. |
+| Keyboard close | The owner reported video and toolbar returned to normal after closing the keyboard. Portrait and landscape were not separately reported. The owner previously found video too small while typing. |
 
-The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited log scan found no matching secret patterns in this run. Five code-shaped matches in the existing log were older encoder entries. This is not a comprehensive secret audit.
+The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited scan found no known test phrases or common secret patterns in this run's log. This is not a comprehensive audit. The disposable local test page was removed.
 ## Questions for the owner
 
 _(empty)_

@@ -64,7 +64,18 @@
   document.addEventListener('pointerdown', e => {
     if (!e.target.closest('#btn-keyboard, #keyboard-input, .kb-key')) closeKeyboard();
   });
-  $('keyboard-input').addEventListener('blur', closeKeyboard);
+  // Tapping an extra-key button makes iOS drop focus from the hidden box; that must not close the keyboard.
+  let keepKeyboardUntil = 0;
+  document.querySelectorAll('.kb-key').forEach(b => {
+    const keep = () => { keepKeyboardUntil = performance.now() + 600; };
+    b.addEventListener('pointerdown', keep);
+    b.addEventListener('touchstart', keep, { passive: true });
+    b.addEventListener('mousedown', e => e.preventDefault());
+  });
+  $('keyboard-input').addEventListener('blur', () => {
+    if (performance.now() < keepKeyboardUntil) { $('keyboard-input').focus(); return; }
+    closeKeyboard();
+  });
 
   // iOS draws the keyboard over the page. Shrink the page to the visible area while it is open so the
   // toolbar (and its Keyboard button) stays above the keyboard and you can always tap out.
