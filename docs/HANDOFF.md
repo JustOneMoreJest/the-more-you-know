@@ -59,32 +59,20 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: sideways-test-2-results. Only this handoff document changed. No code changes or merges were made.
+Branch: `nexus-osk-results`. Only this handoff document changed for the results.
 
-The public v16 page was verified live. Codex started the existing Windows companion with remote input on. The owner tested iPhone Safari and reported that everything functioned, but the layout still did not feel right.
+The approved page-only publication was merged in PRs #39 and #40. Codex verified the version 17 page and keyboard mode handler were publicly available, then started the existing companion as a regular user with remote input enabled. The owner tested on iPhone Safari and reported that everything functioned, including the follow-up shortcut checks.
 
 | Check | Result |
 |---|---|
-| Landscape typing | The owner reported the controls and typing functioned. Exact readable line count and ability to see each character while typing were not separately described. |
-| Touch and follow | The owner reported everything functioned. Individual drag, lower-line click and follow behavior were not separately described. |
-| Key row | The owner reported no functional issue. Copy/Paste, individual arrows, and scrolling to Del/Undo were not separately confirmed. No clipboard contents were read during this run. |
-| Close and reopen | The owner reported no functional issue. Three-cycle layout and zoom drift were not separately measured. |
-| Overall | The layout still felt visually wrong to the owner despite functioning controls. |
+| On-page keyboard | Owner reported everything functioned. Individual key sizes and picture dimensions were not separately measured. |
+| Ctrl+A/C/V/Z, Shift+arrow, Alt+Tab | Owner reported copying, then confirmed all follow-up checks worked. |
+| Pointer, Phone, Close, portrait and fast typing | Covered by the owner's general confirmation. Individual observations were not supplied. |
+| Layout feedback | Owner suggested replacing Phone with a persistent Caps Lock key because the native phone keyboard is no longer wanted. |
 
-### Options
+The companion exited successfully and reported 10,925 video frames sent and zero dropped. No companion or ffmpeg process or port 8443 listener remained. A limited scan of nine recent log lines found no match for the suggested test phrase or common secret patterns. This was not a comprehensive audit. Clipboard contents were not inspected.
 
-The owner suggested replacing the iPhone keyboard with an on-page keyboard resembling a PC keyboard. This is their proposed direction, expressed as a possibility. A final preference was not explicitly confirmed.
-
-Suggested order for exploration from the observed feedback
-
-1. D: Try an on-page PC-style keyboard. It could avoid the system keyboard taking over the screen. The layout and input behavior would need testing.
-2. B: Use the native keyboard in portrait as a temporary fallback.
-3. C: Add a small typing preview. It could help confirm input but would still consume space.
-4. A: Keep the current landscape layout. The owner remains dissatisfied with it.
-
-The current landscape layout is not yet satisfactory. A custom keyboard would need a compact arrangement that preserves enough room for the picture, including access to modifiers and editing keys. This is a design proposal, not a tested fix.
-
-The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited scan found no common secret patterns in this run's log. This is not a comprehensive audit.
+No code changes were made for the results. Caps Lock remains a proposed improvement for Copilot to implement and test.
 ## Questions for the owner
 
 _(empty)_
