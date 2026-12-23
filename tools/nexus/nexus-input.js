@@ -1,14 +1,14 @@
 // Nexus touch input: turns finger gestures on the video into mouse commands (trackpad style).
 //   one finger drag      move the pointer         tap                  left click
 //   two-finger tap       right click              two-finger drag      scroll
-//   tap, then touch+drag hold left button (drag)
+//   tap, then touch+drag hold left button (drag)   Scroll button: one-finger drag scrolls instead
 // Commands go out through window.nexusSend (nexus-connection.js). Pointer movement is sent relative to
 // the current position, in video pixels; the PC scales it to its real screen.
 (function () {
   const $ = id => document.getElementById(id);
-  const stage = $('stage'), canvas = $('screen'), btn = $('btn-mouse');
+  const stage = $('stage'), canvas = $('screen'), btn = $('btn-mouse'), scrollBtn = $('btn-scroll');
   const GAIN = 1.6, TAP_MS = 250, TAP_SLOP = 10, DRAG_WINDOW_MS = 300, PX_PER_NOTCH = 40;
-  let enabled = true, mode = 'idle'; // idle | one | two | drag
+  let enabled = true, scrollMode = false, mode = 'idle'; // idle | one | two | drag
   let sx = 0, sy = 0, lx = 0, ly = 0, startT = 0, moved = false, lastTapEnd = 0, armedDrag = false, held = false;
   let pendX = 0, pendY = 0, scrollAcc = 0, raf = 0;
 
@@ -43,7 +43,7 @@
     e.preventDefault();
     const now = performance.now();
     if (e.touches.length === 1) {
-      mode = 'one'; moved = false; startT = now;
+      mode = 'one'; moved = false; startT = now; scrollAcc = 0;
       sx = lx = e.touches[0].clientX; sy = ly = e.touches[0].clientY;
       armedDrag = now - lastTapEnd < DRAG_WINDOW_MS;
     } else if (e.touches.length === 2) {
@@ -66,8 +66,12 @@
     } else if ((mode === 'one' || mode === 'drag') && e.touches.length === 1) {
       const t = e.touches[0];
       if (Math.hypot(t.clientX - sx, t.clientY - sy) > TAP_SLOP) moved = true;
-      if (mode === 'one' && moved && armedDrag) { mode = 'drag'; held = true; send({ kind: 'button', button: 'left', state: 'down' }); }
-      if (moved) {
+      if (mode === 'one' && moved && armedDrag && !scrollMode) { mode = 'drag'; held = true; send({ kind: 'button', button: 'left', state: 'down' }); }
+      if (moved && scrollMode) {
+        scrollAcc += t.clientY - ly;
+        const notches = Math.trunc(scrollAcc / PX_PER_NOTCH);
+        if (notches) { scrollAcc -= notches * PX_PER_NOTCH; send({ kind: 'wheel', notches: Math.max(-20, Math.min(20, notches)) }); }
+      } else if (moved) {
         const k = GAIN * pixelsPerTouchPx();
         queueMove((t.clientX - lx) * k, (t.clientY - ly) * k);
       }
@@ -94,6 +98,7 @@
     if (!enabled) releaseHeld();
   }
   btn.onclick = () => { enabled = !enabled; apply(); };
+  scrollBtn.onclick = () => { scrollMode = !scrollMode; scrollBtn.setAttribute('aria-pressed', String(scrollMode)); };
   apply();
 
   window.NexusInput = {

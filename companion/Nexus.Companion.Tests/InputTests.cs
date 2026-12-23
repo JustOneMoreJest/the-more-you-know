@@ -32,6 +32,28 @@ public class InputCommandTests
     public void Bad_commands_are_rejected(string json) => Assert.Null(P(json));
 }
 
+public class LocalPriorityTests
+{
+    [Fact] public void Local_mouse_movement_pauses_the_phone_until_it_has_been_still()
+    {
+        long now = 0;
+        var g = new LocalPriorityGate(() => now);
+        Assert.True(g.AllowPhone(100, 100)); g.Moved(110, 100);
+        now = 50; Assert.True(g.AllowPhone(110, 100)); g.Moved(120, 100);
+        now = 100; Assert.False(g.AllowPhone(400, 300));            // the PC mouse moved the cursor
+        now = 1000; Assert.False(g.AllowPhone(420, 310));           // still moving: hold extended
+        now = 2000; Assert.False(g.AllowPhone(420, 310));           // still inside the hold
+        now = 2600; Assert.True(g.AllowPhone(420, 310));            // quiet long enough
+    }
+
+    [Fact] public void Tiny_differences_do_not_count_as_local_movement()
+    {
+        var g = new LocalPriorityGate(() => 0);
+        g.AllowPhone(0, 0); g.Moved(50, 50);
+        Assert.True(g.AllowPhone(52, 49));
+    }
+}
+
 public class InputServerTests : IAsyncLifetime
 {
     sealed class Recorder : IInputInjector

@@ -52,6 +52,18 @@
     if (on) input.focus(); else input.blur();
   };
 
+  // iOS buttons don't take focus, so tapping elsewhere would leave the keyboard open; close it.
+  function closeKeyboard() {
+    const input = $('keyboard-input');
+    if (input.hidden) return;
+    input.hidden = true; input.blur();
+    setPressed($('btn-keyboard'), false);
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!e.target.closest('#btn-keyboard, #keyboard-input')) closeKeyboard();
+  });
+  $('keyboard-input').addEventListener('blur', closeKeyboard);
+
   $('toolbar-toggle').onclick = e => {
     const collapsed = toolbar.classList.toggle('collapsed');
     e.currentTarget.setAttribute('aria-expanded', String(!collapsed));

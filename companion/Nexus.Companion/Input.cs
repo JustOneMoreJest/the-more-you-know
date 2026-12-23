@@ -65,6 +65,31 @@ public sealed class InputCommand
     }
 }
 
+// Local priority: if the cursor is somewhere other than where the phone last put it, someone is using the PC's own
+// mouse. Phone movement and scrolling are then ignored until the PC mouse has been still for HoldMs.
+public sealed class LocalPriorityGate
+{
+    public const int Slop = 3, HoldMs = 1500;
+    readonly Func<long> _nowMs;
+    (int X, int Y)? _expected;
+    long _suspendedUntil;
+
+    public LocalPriorityGate(Func<long>? nowMs = null) { _nowMs = nowMs ?? (() => Environment.TickCount64); }
+
+    // Call before applying phone movement, with the cursor's current position. True means go ahead.
+    public bool AllowPhone(int curX, int curY)
+    {
+        long now = _nowMs();
+        if (_expected is { } e && (Math.Abs(curX - e.X) > Slop || Math.Abs(curY - e.Y) > Slop))
+            _suspendedUntil = now + HoldMs;
+        _expected = (curX, curY);
+        return now >= _suspendedUntil;
+    }
+
+    // Call after the phone moved the cursor, with where it ended up.
+    public void Moved(int x, int y) => _expected = (x, y);
+}
+
 // Windows-only. Uses SendInput for clicks and scrolling and SetCursorPos for movement, clamped to the whole desktop.
 public sealed class WindowsInputInjector : IInputInjector
 {
@@ -83,6 +108,7 @@ public sealed class WindowsInputInjector : IInputInjector
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
 
     readonly int _videoWidth;
+    readonly LocalPriorityGate _gate = new();
 
     public WindowsInputInjector(int videoWidth)
     {
@@ -95,10 +121,12 @@ public sealed class WindowsInputInjector : IInputInjector
         int left = GetSystemMetrics(SmXVirtual), top = GetSystemMetrics(SmYVirtual);
         int width = GetSystemMetrics(SmCxVirtual), height = GetSystemMetrics(SmCyVirtual);
         if (width <= 0 || height <= 0 || !GetCursorPos(out var p)) throw new InvalidOperationException("Could not read the cursor position.");
+        if (!_gate.AllowPhone(p.X, p.Y)) return;
         double scale = (double)width / _videoWidth;
         int x = Math.Clamp(p.X + (int)Math.Round(dx * scale), left, left + width - 1);
         int y = Math.Clamp(p.Y + (int)Math.Round(dy * scale), top, top + height - 1);
         if (!SetCursorPos(x, y)) throw new InvalidOperationException("Could not move the cursor.");
+        _gate.Moved(x, y);
     }
 
     public void Button(string button, bool down)
@@ -113,7 +141,11 @@ public sealed class WindowsInputInjector : IInputInjector
         Send(flag, 0);
     }
 
-    public void Wheel(int notches) => Send(Wheel_, unchecked((uint)(notches * 120)));
+    public void Wheel(int notches)
+    {
+        if (GetCursorPos(out var p) && !_gate.AllowPhone(p.X, p.Y)) return;
+        Send(Wheel_, unchecked((uint)(notches * 120)));
+    }
 
     static void Send(uint flags, uint data)
     {
