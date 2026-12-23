@@ -57,24 +57,18 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: nexus-shortcuts-results. Only this handoff document changed on the results branch. The owner approved page-only PR #35, which was merged. Companion code and the results branch were not merged.
+Branch: sideways-test-results. Only this handoff document changed. No code changes or merges were made for this task.
 
-The public v13 page was verified live. Codex started the Windows companion with remote input on. The owner tested iPhone Safari against blank Notepad. Routine tests were left to Actions.
+The public v14 page was verified live. Codex started the Windows companion with remote input on. The owner tested iPhone Safari with blank Notepad.
 
 | Check | Result |
 |---|---|
-| All and Copy | The owner saw the dummy sentence highlighted. Codex verified the clipboard matched the known dummy sentence without displaying its contents. |
-| Paste, Cut, Undo | The owner reported all three worked. |
-| Ctrl+A | The owner reported selection worked. |
-| Shift+arrow | The owner saw the final digit selected. |
-| Alt+Tab | The owner saw the tab lose focus. Switching between the intended Windows windows was not confirmed. |
-| Esc, Tab, arrows, Del | The owner reported all worked and the phone keyboard stayed open. |
-| Modifier release | The owner reported no stuck modifiers or problems typing normally afterward. |
-| Rotated layout | The owner reported a severe failure after rotation. The keyboard occupied about 90% of the screen, leaving Hide controls and a slim picture. Key-row scrolling and tapping in that state were not confirmed. |
+| Sideways keyboard | The owner reported the keys formed one row, typing and arrows worked, and the picture became even smaller and unusable. The keyboard's exact screen fraction and page height were not measured. Key-row scrolling was not separately confirmed. |
+| Copy and Paste | With approval, the owner copied a dummy sentence. Codex verified the clipboard matched it without displaying its contents. The owner confirmed Paste duplicated it. |
+| Close keyboard | The owner reported normal title bar, side controls and picture returned. |
+| Rotation | The owner reported clean transitions from portrait to landscape and back with the keyboard open. No stuck layout was reported. |
 
-The landscape CSS retains the side rail and title bar when the keyboard is open. This may contribute to the small picture, but the cause was not independently confirmed on iOS.
-
-The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited scan found no known test sentence or common secret patterns in the current run's log. This is not a comprehensive audit. The test changed the Windows clipboard to dummy text; its previous contents were not read or restored.
+The key row and rotation improved, but the landscape video size remains a failure on the owner's phone. The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited scan found no known test text or common secret patterns in this run's log. The clipboard was changed to dummy text with approval; its prior contents were not read or restored.
 ## Questions for the owner
 
 _(empty)_
