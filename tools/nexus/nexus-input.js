@@ -98,7 +98,7 @@
   // Ctrl/Alt/Shift are one-shot: tap one, then the next key (typed or a button) goes out as a shortcut.
   const activeMods = new Set();
   const modButtons = [...document.querySelectorAll('.kb-key[data-mod]')];
-  const refreshMods = () => modButtons.forEach(b => b.setAttribute('aria-pressed', String(activeMods.has(b.dataset.mod))));
+  const refreshMods = () => { modButtons.forEach(b => b.setAttribute('aria-pressed', String(activeMods.has(b.dataset.mod)))); window.dispatchEvent(new Event('nexus-mods')); };
   const takeMods = () => { const m = [...activeMods]; activeMods.clear(); refreshMods(); return m; };
   const sendKey = (key, mods) => send(mods && mods.length ? { kind: 'key', key, mods } : { kind: 'key', key });
   const sendText = text => {
@@ -121,7 +121,30 @@
     else if (b.dataset.combo) b.onclick = () => sendKey(b.dataset.combo, ['ctrl', ...takeMods().filter(m => m !== 'ctrl')]);
     else b.onclick = () => sendKey(b.dataset.key, takeMods());
   });
-  window.NexusInputClearMods = () => { activeMods.clear(); refreshMods(); };
+  window.NexusInputClearMods = () => { activeMods.clear(); refreshMods(); window.dispatchEvent(new Event('nexus-mods')); };
+
+  // Used by the on-page keyboard (nexus-osk.js).
+  const SHIFTED = { '`': '~', '1': '!', '2': '@', '3': '#', '4': '$', '5': '%', '6': '^', '7': '&', '8': '*', '9': '(', '0': ')', '-': '_', '=': '+', '[': '{', ']': '}', '\\': '|', ';': ':', "'": '"', ',': '<', '.': '>', '/': '?' };
+  window.NexusKeys = {
+    shifted: c => SHIFTED[c] || c.toUpperCase(),
+    mods: () => activeMods,
+    toggleMod(m) { activeMods.has(m) ? activeMods.delete(m) : activeMods.add(m); refreshMods(); window.dispatchEvent(new Event('nexus-mods')); },
+    key(name) { sendKey(name, takeMods()); window.dispatchEvent(new Event('nexus-mods')); },
+    // A printable character. With Ctrl/Alt it becomes a shortcut (letters and digits only); Shift gives the shifted character.
+    char(c) {
+      const hasCtrlAlt = activeMods.has('ctrl') || activeMods.has('alt');
+      if (hasCtrlAlt) {
+        if (c === ' ') sendKey('Space', takeMods());
+        else if (/^[A-Za-z0-9]$/.test(c)) sendKey(c.toLowerCase(), takeMods());
+        else takeMods();
+      } else {
+        const text = activeMods.has('shift') ? window.NexusKeys.shifted(c) : c;
+        takeMods();
+        send({ kind: 'text', text });
+      }
+      window.dispatchEvent(new Event('nexus-mods'));
+    },
+  };
 
   function apply() {
     stage.classList.toggle('mouse', enabled);

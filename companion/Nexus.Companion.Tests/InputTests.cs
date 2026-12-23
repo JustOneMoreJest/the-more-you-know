@@ -20,6 +20,7 @@ public class InputCommandTests
         Assert.Equal("héllo 😀", P("{\"kind\":\"text\",\"text\":\"héllo 😀\"}")!.Value);
         var combo = P("{\"kind\":\"key\",\"key\":\"v\",\"mods\":[\"ctrl\",\"shift\"]}")!;
         Assert.Equal(new[] { "ctrl", "shift" }, combo.Mods); Assert.Equal("v", combo.Value);
+        Assert.Equal("Space", P("{\"kind\":\"key\",\"key\":\"Space\",\"mods\":[\"ctrl\"]}")!.Value);
         Assert.Equal("Backspace", P("{\"kind\":\"key\",\"key\":\"Backspace\"}")!.Value);
     }
 

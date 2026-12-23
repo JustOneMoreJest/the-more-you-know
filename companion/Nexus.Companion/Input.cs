@@ -22,7 +22,7 @@ public sealed class InputCommand
 {
     public const int MaxMove = 2000, MaxWheel = 20, MaxText = 64;
     public static readonly string[] Modifiers = { "ctrl", "alt", "shift" };
-    public static readonly string[] Keys = { "Backspace", "Enter", "Tab", "Escape", "Delete", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End" };
+    public static readonly string[] Keys = { "Backspace", "Enter", "Tab", "Space", "Escape", "Delete", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End" };
     static readonly string[] Buttons = { "left", "right", "middle" };
 
     public string Kind { get; private set; } = "";
@@ -187,7 +187,7 @@ public sealed class WindowsInputInjector : IInputInjector
 
     static readonly Dictionary<string, ushort> VirtualKeys = new()
     {
-        ["Backspace"] = 0x08, ["Tab"] = 0x09, ["Enter"] = 0x0D, ["Escape"] = 0x1B, ["End"] = 0x23, ["Home"] = 0x24,
+        ["Backspace"] = 0x08, ["Space"] = 0x20, ["Tab"] = 0x09, ["Enter"] = 0x0D, ["Escape"] = 0x1B, ["End"] = 0x23, ["Home"] = 0x24,
         ["ArrowLeft"] = 0x25, ["ArrowUp"] = 0x26, ["ArrowRight"] = 0x27, ["ArrowDown"] = 0x28, ["Delete"] = 0x2E,
     };
 

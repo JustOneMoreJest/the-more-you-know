@@ -19,17 +19,19 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-follow-cursor`; owner approves the push first)
+Status: **ready for Codex** (branch `nexus-osk`; owner approves the push first)
 
-Goal: fix for the tiny picture when typing with the phone sideways. The companion now reports the PC pointer position (about 20 times a second, only when it changes; message `{"type":"cursor","x","y"}` in video pixels). With the keyboard open in landscape the page enlarges the picture (1.5x the width-fit) and keeps the pointer centred; closing the keyboard restores the old zoom. Page `?v=15`. This also prepares the phone-drawn pointer (not built yet). Copilot only unit-tested the message on Linux; the Windows position code and the iPhone behaviour have never run.
+Goal: test the new **on-page PC-style keyboard** (the owner's idea, after sideways typing with the iPhone keyboard felt wrong). Page `?v=17`. The Keyboard button now opens our own 5-row keyboard under the picture (numbers, QWERTY, Tab, Esc, Enter, Backspace, Shift, Ctrl, Alt, Space, arrows, Del) instead of the iPhone keyboard. Ctrl/Alt/Shift are one-shot (tap, then the next key); Shift shows the shifted characters; holding Backspace/Del/arrows repeats. "Phone" switches to the iPhone keyboard (emoji, dictation, accents); "Close" closes it. The normal toolbar is hidden while it is open. Copilot checked the layout in desktop Chrome (sideways 844x390: picture area 231 px high, keyboard 159 px) and the messages it sends; never on an iPhone or the real PC. The companion gained a `Space` key (restart it).
 
 Steps (no admin; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-follow-cursor && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion` (the companion code changed, so it must be restarted).
-2. Owner on iPhone (`?v=15`, confirm it reloaded), sideways, Notepad open. Tap Keyboard. Is the picture now big enough to read what you type, and does it show the area around the pointer? Click on a text line low on the screen: does the view jump to it?
-3. Move the pointer from the phone (Mouse on) while the keyboard is open: does the view follow smoothly or jitter? Move the PC mouse: same?
-4. Close the keyboard: does the earlier zoom (Fit) return? Rotate portrait with the keyboard open: normal layout?
-5. Does the picture alignment of the pointer match clicks (as before)? With Windows display scaling above 100%, does the view centre on the real pointer or drift off?
-6. Check the log for secrets, quit, write results below, commit only `docs/HANDOFF.md` to `nexus-follow-cursor-results`, push, do not merge.
+1. `git fetch origin && git checkout nexus-osk && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion`.
+2. Owner on iPhone (`?v=17`, confirm it reloaded), sideways, Notepad open. Tap Keyboard. Report plainly: how big is the picture, are the keys big enough to hit, can you type a sentence with capitals, digits and punctuation (`,.;'/[]-=` and shifted `!@#$%^&*()`), does Space/Enter/Backspace work, does holding Backspace repeat?
+3. Shortcuts: Ctrl then `a`, Ctrl then `c`, Ctrl then `v`, Ctrl then `z`; Shift then an arrow; Alt then Tab. Does a lit modifier clear after one key? Any stuck modifier?
+4. Pointer: with the keyboard open drag a finger on the picture: does the pointer move and the view follow the pointer? Tap to click lower in Notepad.
+5. "Phone" key: does the iPhone keyboard appear? Then close it via the Keyboard button (does the toolbar return?). "Close" key on the on-page keyboard: does the normal toolbar and Fit view return? Repeat in portrait.
+6. Fast typing: any dropped or doubled characters? Any accidental page zoom, text selection, or magnifier on double-tapping keys?
+7. Owner's verdict: is this better than the iPhone keyboard sideways? What is missing (F-keys, Win key, symbols, bigger keys, a caps-lock)? Do not change code; Copilot will iterate.
+8. Check the log for secrets (typed text must not appear), quit, write results below, commit only `docs/HANDOFF.md` to `nexus-osk-results`, push, do not merge.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
@@ -57,17 +59,30 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: nexus-follow-cursor-results. Only this handoff document changed on the results branch. The owner approved page-only PR #37, which was merged. Companion code and the results branch were not merged.
+Branch: sideways-test-2-results. Only this handoff document changed. No code changes or merges were made.
 
-The public v15 page was verified live. Codex started the updated Windows companion with remote input on. The owner tested iPhone Safari and supplied a screenshot.
+The public v16 page was verified live. Codex started the existing Windows companion with remote input on. The owner tested iPhone Safari and reported that everything functioned, but the layout still did not feel right.
 
 | Check | Result |
 |---|---|
-| Landscape keyboard | The owner said the picture remained very small and cluttered. The screenshot showed a thin video strip above the key row and iOS keyboard. The picture was not comfortably readable. |
-| Cursor follow | The owner said the view followed the pointer nicely, particularly along the vertical axis. No jumping was noticed. A separate low-line click was not explicitly confirmed. |
-| Phone movement | Touching the video closed the keyboard, so moving the pointer from the phone while keeping the keyboard open could not be tested. The page closes the keyboard on a pointer-down outside the keyboard controls. |
-| Close and rotate | The owner reported Fit returned and the normal layout came back, including portrait. |
-| Alignment and scaling | Click alignment and centring at a known Windows scale above 100% were not independently confirmed. Saved Windows settings showed no custom scaling value; the active monitor scale was not measured. |
+| Landscape typing | The owner reported the controls and typing functioned. Exact readable line count and ability to see each character while typing were not separately described. |
+| Touch and follow | The owner reported everything functioned. Individual drag, lower-line click and follow behavior were not separately described. |
+| Key row | The owner reported no functional issue. Copy/Paste, individual arrows, and scrolling to Del/Undo were not separately confirmed. No clipboard contents were read during this run. |
+| Close and reopen | The owner reported no functional issue. Three-cycle layout and zoom drift were not separately measured. |
+| Overall | The layout still felt visually wrong to the owner despite functioning controls. |
+
+### Options
+
+The owner suggested replacing the iPhone keyboard with an on-page keyboard resembling a PC keyboard. This is their proposed direction, expressed as a possibility. A final preference was not explicitly confirmed.
+
+Suggested order for exploration from the observed feedback
+
+1. D: Try an on-page PC-style keyboard. It could avoid the system keyboard taking over the screen. The layout and input behavior would need testing.
+2. B: Use the native keyboard in portrait as a temporary fallback.
+3. C: Add a small typing preview. It could help confirm input but would still consume space.
+4. A: Keep the current landscape layout. The owner remains dissatisfied with it.
+
+The current landscape layout is not yet satisfactory. A custom keyboard would need a compact arrangement that preserves enough room for the picture, including access to modifiers and editing keys. This is a design proposal, not a tested fix.
 
 The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited scan found no common secret patterns in this run's log. This is not a comprehensive audit.
 ## Questions for the owner
