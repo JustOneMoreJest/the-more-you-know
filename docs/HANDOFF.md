@@ -58,17 +58,30 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: nexus-follow-cursor-results. Only this handoff document changed on the results branch. The owner approved page-only PR #37, which was merged. Companion code and the results branch were not merged.
+Branch: sideways-test-2-results. Only this handoff document changed. No code changes or merges were made.
 
-The public v15 page was verified live. Codex started the updated Windows companion with remote input on. The owner tested iPhone Safari and supplied a screenshot.
+The public v16 page was verified live. Codex started the existing Windows companion with remote input on. The owner tested iPhone Safari and reported that everything functioned, but the layout still did not feel right.
 
 | Check | Result |
 |---|---|
-| Landscape keyboard | The owner said the picture remained very small and cluttered. The screenshot showed a thin video strip above the key row and iOS keyboard. The picture was not comfortably readable. |
-| Cursor follow | The owner said the view followed the pointer nicely, particularly along the vertical axis. No jumping was noticed. A separate low-line click was not explicitly confirmed. |
-| Phone movement | Touching the video closed the keyboard, so moving the pointer from the phone while keeping the keyboard open could not be tested. The page closes the keyboard on a pointer-down outside the keyboard controls. |
-| Close and rotate | The owner reported Fit returned and the normal layout came back, including portrait. |
-| Alignment and scaling | Click alignment and centring at a known Windows scale above 100% were not independently confirmed. Saved Windows settings showed no custom scaling value; the active monitor scale was not measured. |
+| Landscape typing | The owner reported the controls and typing functioned. Exact readable line count and ability to see each character while typing were not separately described. |
+| Touch and follow | The owner reported everything functioned. Individual drag, lower-line click and follow behavior were not separately described. |
+| Key row | The owner reported no functional issue. Copy/Paste, individual arrows, and scrolling to Del/Undo were not separately confirmed. No clipboard contents were read during this run. |
+| Close and reopen | The owner reported no functional issue. Three-cycle layout and zoom drift were not separately measured. |
+| Overall | The layout still felt visually wrong to the owner despite functioning controls. |
+
+### Options
+
+The owner suggested replacing the iPhone keyboard with an on-page keyboard resembling a PC keyboard. This is their proposed direction, expressed as a possibility. A final preference was not explicitly confirmed.
+
+Suggested order for exploration from the observed feedback
+
+1. D: Try an on-page PC-style keyboard. It could avoid the system keyboard taking over the screen. The layout and input behavior would need testing.
+2. B: Use the native keyboard in portrait as a temporary fallback.
+3. C: Add a small typing preview. It could help confirm input but would still consume space.
+4. A: Keep the current landscape layout. The owner remains dissatisfied with it.
+
+The current landscape layout is not yet satisfactory. A custom keyboard would need a compact arrangement that preserves enough room for the picture, including access to modifiers and editing keys. This is a design proposal, not a tested fix.
 
 The companion quit. No companion, test ffmpeg process, listener or certificate marker remained. A limited scan found no common secret patterns in this run's log. This is not a comprehensive audit.
 ## Questions for the owner
