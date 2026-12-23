@@ -73,23 +73,24 @@
   $('btn-zoom-in').onclick = () => setZoom(zoom * STEP);
   $('btn-zoom-out').onclick = () => setZoom(zoom / STEP);
 
-  $('btn-keyboard').onclick = e => {
-    const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
-    setPressed(e.currentTarget, on);
-    document.body.classList.toggle('kb-open', on);
-    const input = $('keyboard-input');
-    input.hidden = !on;
-    if (on) input.focus(); else input.blur();
-  };
+  // Keyboard modes: 'none', 'osk' (our own on-page keyboard, nexus-osk.js) or 'native' (the iPhone keyboard).
+  function setKeyboard(mode) {
+    const input = $('keyboard-input'), native = mode === 'native';
+    document.body.classList.toggle('kb-open', mode !== 'none');
+    document.body.classList.toggle('osk-open', mode === 'osk');
+    $('osk').hidden = mode !== 'osk';
+    input.hidden = !native;
+    if (native) input.focus(); else input.blur();
+    setPressed($('btn-keyboard'), mode !== 'none');
+    if (mode === 'none' && window.NexusInputClearMods) window.NexusInputClearMods();
+  }
+  window.NexusKeyboard = { set: setKeyboard };
+  $('btn-keyboard').onclick = e => setKeyboard(e.currentTarget.getAttribute('aria-pressed') === 'true' ? 'none' : 'osk');
 
-  // iOS buttons don't take focus, so tapping elsewhere would leave the keyboard open; close it.
+  // iOS buttons don't take focus, so tapping elsewhere would leave the phone keyboard open; close it.
   function closeKeyboard() {
-    const input = $('keyboard-input');
-    if (input.hidden) return;
-    input.hidden = true; input.blur();
-    setPressed($('btn-keyboard'), false);
-    document.body.classList.remove('kb-open');
-    if (window.NexusInputClearMods) window.NexusInputClearMods();
+    if ($('keyboard-input').hidden) return;
+    setKeyboard('none');
   }
   document.addEventListener('pointerdown', e => {
     if (e.target.closest('#btn-keyboard, #keyboard-input, .kb-key')) return;
