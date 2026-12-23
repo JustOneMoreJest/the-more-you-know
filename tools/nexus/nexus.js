@@ -32,11 +32,10 @@
     $('btn-zoom-in').disabled = zoom >= MAX_ZOOM;
   }
 
-  // The PC reports where its pointer is; drawing it here makes movement show instantly and keeps it a constant size on screen.
-  let pointerOn = true;
+  // The PC reports where its pointer is and the video no longer contains it, so it is drawn here at a constant size on screen.
   function drawPointer() {
     const scale = Math.min(stage.clientWidth / REMOTE_W, stage.clientHeight / REMOTE_H) * zoom;
-    if (!pointerOn || !lastCursor || !scale) { pointer.setAttribute('hidden', ''); return; }
+    if (!lastCursor || !scale) { pointer.setAttribute('hidden', ''); return; }
     const k = REMOTE_W / lastCursor.w;
     pointer.style.transform = `translate(${lastCursor.x * k}px, ${lastCursor.y * k}px) scale(${0.9 / scale})`;
     pointer.removeAttribute('hidden');
@@ -82,7 +81,6 @@
   new MutationObserver(() => setTimeout(syncFollow, 350)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('orientationchange', () => setTimeout(syncFollow, 400));
 
-  $('btn-pointer').onclick = e => { pointerOn = !pointerOn; setPressed(e.currentTarget, pointerOn); drawPointer(); };
   $('btn-fit').onclick = () => { setZoom(1); stage.scrollTo(0, 0); };
   $('btn-zoom-in').onclick = () => setZoom(zoom * STEP);
   $('btn-zoom-out').onclick = () => setZoom(zoom / STEP);

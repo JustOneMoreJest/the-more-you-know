@@ -7,6 +7,18 @@ using Xunit;
 
 namespace Nexus.Companion.Tests;
 
+public class CaptureCursorTests
+{
+    [Theory]
+    [InlineData(true, "0")]
+    [InlineData(false, "1")]
+    public void CaptureDrawsPointerOnlyWhenPhoneCannotDrawIt(bool allowInput, string expected)
+    {
+        var args = FfmpegVideoSource.BuildArgs(new CompanionConfig { AllowInput = allowInput });
+        Assert.Equal(expected, args[args.IndexOf("-draw_mouse") + 1]);
+    }
+}
+
 public class InputCommandTests
 {
     static InputCommand? P(string json) { using var d = JsonDocument.Parse(json); return InputCommand.Parse(d.RootElement); }
