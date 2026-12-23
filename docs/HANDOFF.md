@@ -57,20 +57,20 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: `nexus-pointer-only-results`. Only this handoff document changed for the results.
+Branch: `nexus-pointer-size-results`. Only the handoff document changed for these results.
 
-The owner approved publishing the website files and testing remote input and view-only mode. PR #46 published the website-only changes. Codex verified v22 and the cursor-shape script were live. All 65 Windows automated tests passed using existing packages.
+The owner approved publishing the website and running the paired-phone test. PR #48 published the v24 website files. Codex verified v24 was live. The updated companion ran as a regular user. All 65 Windows automated tests passed.
 
 | Check | Result |
 |---|---|
-| Normal pointer | Owner reported everything worked. The arrow was visible immediately, before moving the mouse, as long as the Windows cursor was visible. |
-| Size | Owner still finds the drawn cursor a little too large. They prefer roughly the same size as the Windows cursor or slightly larger. |
-| Shapes, zoom, sideways and click alignment | Owner reported general success. Individual shape and hotspot observations were not separately described. |
-| View-only | Owner confirmed the video showed the physical Windows cursor, phone mouse control was greyed out, and only the PC mouse could move it. |
+| Pointer size and appearance | Owner reported, “this is perfection works just as intended and looks as intended to”. |
+| Size relative to Windows cursor | The owner's overall approval indicates the new size met expectations. A separate numerical comparison was not reported. |
+| Fit zoom and sideways keyboard | Included in the requested check; the owner reported the result looked as intended without separate details. |
+| Windows Accessibility pointer-size change | Optional check not performed. |
 
-The companion was restarted with a temporary view-only settings copy. It exited successfully, the copy was removed, and the original settings remained unchanged with input enabled by default. No companion or ffmpeg process or port 8443 listener remained. A limited scan of 39 recent log lines found no common secret patterns. This was not a comprehensive audit.
+The companion exited successfully and reported 1,215 frames sent and zero dropped. No companion or ffmpeg process or port 8443 listener remained. A limited scan of nine recent log lines found no common secret patterns. This was not a comprehensive audit.
 
-No code changes were made for the test. Cursor size remains a requested improvement.
+No code changes were made for these results.
 ## Questions for the owner
 
 _(empty)_
