@@ -32,13 +32,38 @@
     $('btn-zoom-in').disabled = zoom >= MAX_ZOOM;
   }
 
-  // The PC reports where its pointer is; drawing it here makes movement show instantly and keeps it a constant size on screen.
-  let pointerOn = true;
+  // The PC reports where its pointer is and which standard cursor it shows. The video no longer contains the pointer, so it is
+  // drawn here at a constant size on screen. Each shape is [path, filled?, hotspot x, hotspot y] in a 24x24 box.
+  const SHAPES = {
+    arrow: ['M1 1v14.5l3.6-3.4 2.4 5.6 2.4-1-2.4-5.5H11z', true, 1, 1],
+    ibeam: ['M8 3h8M12 3v18M8 21h8', false, 12, 12],
+    hand: ['M9 3a1.5 1.5 0 0 1 3 0v7l1-.4a1.5 1.5 0 0 1 2 .9 1.5 1.5 0 0 1 2 .9 1.5 1.5 0 0 1 2 1.2V18c0 2.2-1.6 4-4 4h-3.4c-1.8 0-3-.9-3.9-2.4L4.8 14.3c-.5-1 .6-2 1.6-1.5L9 14.2z', true, 10, 3],
+    wait: ['M7 3h10M7 21h10M8 3c0 5 4 6 4 9s-4 4-4 9M16 3c0 5-4 6-4 9s4 4 4 9', false, 12, 12],
+    cross: ['M12 3v18M3 12h18', false, 12, 12],
+    'resize-ew': ['M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4', false, 12, 12],
+    'resize-ns': ['M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4', false, 12, 12],
+    'resize-nwse': ['M5 5l14 14M5 5v6M5 5h6M19 19v-6M19 19h-6', false, 12, 12],
+    'resize-nesw': ['M19 5L5 19M19 5v6M19 5h-6M5 19v-6M5 19h6', false, 12, 12],
+    move: ['M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3', false, 12, 12],
+    no: ['M12 3a9 9 0 1 0 .01 0zM5.6 5.6l12.8 12.8', false, 12, 12],
+  };
+  let shownShape = null;
   function drawPointer() {
     const scale = Math.min(stage.clientWidth / REMOTE_W, stage.clientHeight / REMOTE_H) * zoom;
-    if (!pointerOn || !lastCursor || !scale) { pointer.setAttribute('hidden', ''); return; }
+    const shape = lastCursor && lastCursor.shape;
+    if (!lastCursor || !scale || shape === 'hidden') { pointer.setAttribute('hidden', ''); return; }
+    const [d, filled, hx, hy] = SHAPES[shape] || SHAPES.arrow;
+    if (shownShape !== d) {
+      shownShape = d;
+      const style = filled
+        ? 'fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"'
+        : 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
+      pointer.innerHTML = filled
+        ? `<path d="${d}" ${style}/>`
+        : `<path d="${d}" ${style} stroke="#000" stroke-width="4"/><path d="${d}" ${style} stroke="#fff" stroke-width="2"/>`;
+    }
     const k = REMOTE_W / lastCursor.w;
-    pointer.style.transform = `translate(${lastCursor.x * k}px, ${lastCursor.y * k}px) scale(${0.9 / scale})`;
+    pointer.style.transform = `translate(${lastCursor.x * k}px, ${lastCursor.y * k}px) scale(${0.9 / scale}) translate(${-hx}px, ${-hy}px)`;
     pointer.removeAttribute('hidden');
   }
 
@@ -76,13 +101,12 @@
     }
   }
   window.NexusView = {
-    cursor(x, y, w) { lastCursor = { x, y, w }; drawPointer(); if (following()) showCursor(); },
+    cursor(x, y, w, shape) { lastCursor = { x, y, w, shape }; drawPointer(); if (following()) showCursor(); },
     sync: syncFollow,
   };
   new MutationObserver(() => setTimeout(syncFollow, 350)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('orientationchange', () => setTimeout(syncFollow, 400));
 
-  $('btn-pointer').onclick = e => { pointerOn = !pointerOn; setPressed(e.currentTarget, pointerOn); drawPointer(); };
   $('btn-fit').onclick = () => { setZoom(1); stage.scrollTo(0, 0); };
   $('btn-zoom-in').onclick = () => setZoom(zoom * STEP);
   $('btn-zoom-out').onclick = () => setZoom(zoom / STEP);
