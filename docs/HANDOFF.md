@@ -19,17 +19,21 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-pointer-size`; owner approves the push first)
+Status: **ready for Codex** (branch `audio-spike`; owner approves the push first)
 
-Goal: test the drawn pointer's **true size**. The owner wants it 1:1 with the Windows cursor, or only a hair bigger. The companion now reports the Windows cursor width (`GetSystemMetrics(SM_CXCURSOR)`, usually 32 px at 100% scaling) converted to video pixels as `size` in each cursor message; the page draws the arrow at that size (times 1.1) in the same space as the picture, so it scales exactly with the picture and zoom. Page `?v=24`. **Restart the companion.** 65 tests pass on Linux (the test now checks `size`); not yet run on Windows or the phone.
+Goal: a throwaway **audio spike** (`companion/audio-spike`, not part of the real companion) to answer three questions for the planned "hear the PC on the phone" feature: (1) can we capture what the PC plays; (2) can we mute the PC's speakers and still capture it ("phone only" mode: PC silent, phone hears it); (3) does Opus audio play on the owner's iPhone (iOS 27.2.1, which has WebCodecs `AudioDecoder`)?
 
-Steps (no admin; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-pointer-size && git pull`; `dotnet test` in `companion\Nexus.Companion.Tests`, then run the companion. Owner on iPhone at `?v=24`.
-2. Zoom in to 100% or more and compare the drawn arrow with the real Windows cursor (take a PC screenshot without the cursor if needed, or compare to other icons/text). Is it the same size, a hair bigger, or still off? Which way and roughly how much?
-3. Check at Fit zoom and sideways with the keyboard open: does it stay proportionate to the picture?
-4. Optional, ask the owner first: Windows Settings > Accessibility > Mouse pointer and touch: make the pointer larger. Does the drawn one grow too? (Windows' own size setting may not be reflected by SM_CXCURSOR; report what happens, then restore the setting.)
-5. If Windows display scaling is above 100%, report that value and whether size and alignment look right.
-6. Do not change code. Write results below, commit only `docs/HANDOFF.md` to `nexus-pointer-size-results`, push, do not merge.
+What Copilot checked (Linux only): it builds on Windows targeting; with a test tone as the source, Chrome connected, decoded and played it: ~130 kbps (Opus, 48 kHz stereo, 128 kbps), 0 underruns, 0 decode errors. The Windows capture (NAudio 2.2.1, MIT) and muting code have never run. Concentus 2.2.3 does the Opus encoding. The page is served by the spike itself, so it is not on the public site. Plan for the real feature: one chosen source; outputs PC, phone or both (PC off = PC speakers muted while listening, and always restored on disconnect, exit or crash via `%LOCALAPPDATA%\NexusCompanion\audio-restore.json`).
+
+Steps (no admin; ask the owner before any firewall change; the spike listens on port **8444**, token in the URL):
+1. `git fetch origin && git checkout audio-spike && git pull`; `cd companion\audio-spike`.
+2. `dotnet run -- list`. Report the output and input devices found (names only, no IDs needed).
+3. **Mute test (the key question):** owner plays music/a video on the PC speakers, then `dotnet run -- mute-test`. Report the three "loudest sample" numbers and the RESULT line, and that the speakers are un-muted afterwards (the test restores them; check the PC volume icon anyway). If it says BAD, try the same with the other output device(s) from `list` (`--device <part of the name>`), and report each.
+4. **Phone test, speakers on:** run `dotnet run -- serve --cert <crt> --key <key> --bind <tailscale ip>` like the earlier spikes (it prints a URL; the host in the URL must be the PC's Tailscale name that matches the certificate, not the bare IP). Owner opens the URL on the iPhone, taps Start, plays music on the PC. Report: does sound come out of the phone? Is it crisp? Any crackle or dropouts? Latency (clap or click something on the PC: how far behind)? The page shows kbps, buffered ms, underruns; report those after a minute.
+5. **Phone only:** stop, rerun with `--phone-only`. While the phone is connected the PC should go silent; does the phone still hear it? After Stop/disconnect, do the PC speakers come back? Then kill the spike process abruptly (close the console window) and restart it: does it print "Restored the PC speakers"? (Check the PC is unmuted after the first kill too; if not, tell the owner.)
+6. Lock the iPhone for 10 seconds with audio running, then unlock: what happens (keeps playing, stops, needs Start again)?
+7. Optional: `--source tone` plays a 440 Hz test tone without any PC audio (useful to separate capture problems from phone problems). `--bitrate 64` to see if a lower rate is still good.
+8. Check the log for secrets (the token appears in the console: do not paste it). Do not change code. Write results below, commit only `docs/HANDOFF.md` to `audio-spike-results`, push, do not merge. Close the spike when done.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
