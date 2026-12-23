@@ -6,8 +6,10 @@
   const sizer = $('sizer');
   const surface = $('surface');
   const toolbar = $('toolbar');
+  const pointer = $('pointer');
   const REMOTE_W = 1920, REMOTE_H = 1080;
   const MAX_ZOOM = 4, STEP = 1.25;
+  let lastCursor = null;
   let zoom = 1; // multiple of the "fit" size; 1 means the whole desktop is visible
 
   function setPressed(btn, on) { btn.setAttribute('aria-pressed', String(on)); }
@@ -22,11 +24,22 @@
     sizer.style.height = Math.max(REMOTE_H * scale, stage.clientHeight) + 'px';
     surface.style.left = Math.max(0, (stage.clientWidth - REMOTE_W * scale) / 2) + 'px';
     surface.style.top = Math.max(0, (stage.clientHeight - REMOTE_H * scale) / 2) + 'px';
+    drawPointer();
     const isFit = zoom === 1;
     setPressed($('btn-fit'), isFit);
     $('zoom-label').textContent = isFit ? 'Fit' : Math.round(zoom * 100) + '%';
     $('btn-zoom-out').disabled = zoom <= 1;
     $('btn-zoom-in').disabled = zoom >= MAX_ZOOM;
+  }
+
+  // The PC reports where its pointer is; drawing it here makes movement show instantly and keeps it a constant size on screen.
+  let pointerOn = true;
+  function drawPointer() {
+    const scale = Math.min(stage.clientWidth / REMOTE_W, stage.clientHeight / REMOTE_H) * zoom;
+    if (!pointerOn || !lastCursor || !scale) { pointer.setAttribute('hidden', ''); return; }
+    const k = REMOTE_W / lastCursor.w;
+    pointer.style.transform = `translate(${lastCursor.x * k}px, ${lastCursor.y * k}px) scale(${1.4 / scale})`;
+    pointer.removeAttribute('hidden');
   }
 
   function setZoom(z) {
@@ -42,7 +55,7 @@
 
   // Sideways with the keyboard open there is little height. The picture is then enlarged and follows the PC pointer
   // (the companion reports its position), so what you are typing into stays in view. Zoom is restored afterwards.
-  let followZoom = null, lastCursor = null; // followZoom holds the zoom to restore
+  let followZoom = null; // followZoom holds the zoom to restore
   const following = () => document.body.classList.contains('kb-open') && matchMedia('(orientation: landscape)').matches;
   function showCursor() {
     if (!lastCursor) return;
@@ -63,12 +76,13 @@
     }
   }
   window.NexusView = {
-    cursor(x, y, w) { lastCursor = { x, y, w }; if (following()) showCursor(); },
+    cursor(x, y, w) { lastCursor = { x, y, w }; drawPointer(); if (following()) showCursor(); },
     sync: syncFollow,
   };
   new MutationObserver(() => setTimeout(syncFollow, 350)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('orientationchange', () => setTimeout(syncFollow, 400));
 
+  $('btn-pointer').onclick = e => { pointerOn = !pointerOn; setPressed(e.currentTarget, pointerOn); drawPointer(); };
   $('btn-fit').onclick = () => { setZoom(1); stage.scrollTo(0, 0); };
   $('btn-zoom-in').onclick = () => setZoom(zoom * STEP);
   $('btn-zoom-out').onclick = () => setZoom(zoom / STEP);
