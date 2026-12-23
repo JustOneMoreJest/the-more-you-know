@@ -21,14 +21,14 @@ The owner (non-technical) relays messages and approves anything risky.
 ## Current task
 Status: **ready for Codex** (branch `nexus-pointer-only`; owner approves the push first)
 
-Goal: test the drawn pointer as the **only** pointer. The companion now starts ffmpeg with `-draw_mouse 0` when `AllowInput` is true (it stays `1` when input is off, because the phone gets no pointer reports then). The Pointer toggle is gone; the arrow is smaller than before (page `?v=21`). **Restart the companion** (this is a companion change). 65 tests pass on Linux (new: `CaptureCursorTests`); never run on Windows or the phone.
+Goal: test the drawn pointer as the **only** pointer. The companion now starts ffmpeg with `-draw_mouse 0` when `AllowInput` is true (it stays `1` when input is off, because the phone gets no pointer reports then). The Pointer toggle is gone; the arrow is smaller than before (page `?v=22`). The companion also reports which standard cursor is showing (`shape` in the cursor message: arrow, ibeam, hand, wait, cross, resize-*, move, no, hidden) and the page draws a matching icon; custom cursors show as an arrow, a hidden cursor hides the arrow. **Restart the companion** (this is a companion change). 65 tests pass on Linux (new: `CaptureCursorTests`); never run on Windows or the phone.
 
 Steps (no admin; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-pointer-only && git pull`; `dotnet test` in `companion\Nexus.Companion.Tests`, then run the companion. Owner on iPhone at `?v=21` (re-pair if Connect is inactive).
+1. `git fetch origin && git checkout nexus-pointer-only && git pull`; `dotnet test` in `companion\Nexus.Companion.Tests`, then run the companion. Owner on iPhone at `?v=22` (re-pair if Connect is inactive).
 2. Is there now exactly one pointer? Is the arrow size good (smaller than before)? Is it clearly visible on light and dark areas?
 3. Does the arrow match where clicks land? Move the PC's own mouse: does the arrow follow it too?
 4. Does the arrow show up right after connecting, before anything is touched? (It may only appear after the first mouse move; report.)
-5. Does the pointer shape matter? (The real pointer used to change to an I-beam/hand; the arrow never does. Owner: is that acceptable?)
+5. Shapes: hover over a text box in Notepad (I-beam), a link in a browser (hand), a window edge (resize arrows), and an app that is busy (hourglass). Does the arrow change to match? Are the icons recognisable and the right size? Does the hotspot (the exact click point) feel right for each?
 6. Zoomed in, and sideways with the on-page keyboard: still fine?
 7. Optional, ask the owner first: set `"AllowInput": false` in `%LOCALAPPDATA%\NexusCompanion\config.json`, restart: does the video show the PC's pointer again (view-only)? Restore the setting afterwards.
 8. Do not change code. Write results below, commit only `docs/HANDOFF.md` to `nexus-pointer-only-results`, push, do not merge.

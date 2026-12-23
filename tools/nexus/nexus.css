@@ -25,7 +25,7 @@ body.nexus { touch-action: manipulation; -webkit-touch-callout: none; -webkit-us
   transform-origin: top left;
 }
 .nexus-placeholder { max-width: 40rem; padding: 1.5rem; font-size: 2.4rem; color: #cfd3dc; text-align: center; }
-.nexus-pointer { position: absolute; left: 0; top: 0; width: 12px; height: 19px; pointer-events: none; transform-origin: 0 0; filter: drop-shadow(0 0 1px #000); }
+.nexus-pointer { position: absolute; left: 0; top: 0; width: 24px; height: 24px; pointer-events: none; transform-origin: 0 0; filter: drop-shadow(0 0 1px #000); }
 .nexus-pointer[hidden] { display: none; }
 .nexus-screen { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
 .nexus-surface.live .nexus-screen { display: block; }

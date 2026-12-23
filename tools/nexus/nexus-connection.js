@@ -133,7 +133,7 @@
         enterSession();
       } else if (m.type === 'ready') enterSession();
       else if (m.type === 'error') failure = ERRORS[m.reason] || 'The PC refused the connection.';
-      else if (m.type === 'cursor') { if (window.NexusView && Number.isFinite(m.x) && Number.isFinite(m.y)) window.NexusView.cursor(m.x, m.y, canvas.width); }
+      else if (m.type === 'cursor') { if (window.NexusView && Number.isFinite(m.x) && Number.isFinite(m.y)) window.NexusView.cursor(m.x, m.y, canvas.width, typeof m.shape === 'string' ? m.shape : 'arrow'); }
       else if (m.type === 'input') { if (m.state === 'unavailable') window.NexusInput && window.NexusInput.unavailable(); }
       else if (m.type === 'video') {
         if (m.state === 'started') setStatus(live ? 'Live' : 'Waiting for video…');
