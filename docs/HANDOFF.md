@@ -19,18 +19,18 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-caps`, PR #41; owner approved the push)
+Status: **ready for Codex** (branch `nexus-pointer`; owner approves the push first)
 
-Goal: test the new **Caps** key on the on-page keyboard (replaces the old Phone key). Page `?v=18` (confirm it reloaded; the Phone key should be gone). Page-only change: no companion restart needed beyond the usual run. Copilot only checked the logic with a fake page.
+Goal: test the **drawn pointer**. The page now draws a small white arrow at the PC pointer's position (from the companion's cursor reports), on top of the picture, constant size at any zoom. New toolbar button **Pointer** (on by default) hides/shows it. Page `?v=19`; no companion change. Copilot only checked placement in desktop Chrome (arrow lands at the right spot, ~17 px wide).
 
 Steps (no admin; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-caps && git pull`; run the companion as usual. Owner on iPhone, Notepad open, Keyboard button, sideways then portrait.
-2. Tap Caps: does it light up? Type `abc`: capitals `ABC`? Digits and punctuation unaffected?
-3. With Caps on, tap Shift then `d`: lowercase `d`? Does Shift clear afterwards?
-4. With Caps on, Ctrl then `a` / `c` / `v`: shortcuts still work (not affected)?
-5. Tap Caps again: lights off, lowercase typing again. Does Caps stay on across Close and reopening the keyboard (either is fine, just report)?
-6. Any layout problem: Caps key readable/tappable, row not overflowing in either orientation?
-7. Do not change code. Write results below, commit only `docs/HANDOFF.md` to `nexus-caps-results`, push, do not merge.
+1. `git fetch origin && git checkout nexus-pointer && git pull`; run the companion as usual. Owner on iPhone at `?v=19`.
+2. Is the arrow visible? Does it line up with the PC's real pointer (compare to the pointer in the video, if any)? Is there a double pointer, and does the arrow lead or lag the video one?
+3. Drag a finger: does the arrow move instantly and smoothly? Tap to click: does the click land where the arrow is?
+4. Zoom in and out: stays the same size and in the right place? Sideways with the on-page keyboard (follow view): still sensible?
+5. Pointer button: off hides the arrow, on shows it. Is the arrow easy to see on light and dark backgrounds?
+6. Does the arrow disappear or stay stuck after Disconnect and reconnect? (just report)
+7. Do not change code. Write results below, commit only `docs/HANDOFF.md` to `nexus-pointer-results`, push, do not merge.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
@@ -58,20 +58,24 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: `nexus-caps-results`. Only the handoff document changed for these results.
+Branch: `nexus-pointer-results`. Only the handoff document changed for the results.
 
-With the owner's approval, PR #41 was merged. Codex verified the v18 page and Caps script were live, then ran the companion as a regular user with remote input enabled. The owner reported that everything works great on the iPhone. Caps stays on after closing the keyboard, which the owner liked.
+The owner approved publishing the website files and running the paired-phone test. PR #43 had a documentation conflict, so the approved website-only PR #44 was merged. Codex verified v19 was live and the scripts matched the branch and passed syntax checks. The companion ran as a regular user.
 
-| Check | Result |
+Connect initially appeared inactive on the iPhone. An isolated Edge check showed the button responding, and the PC was listening. The phone needed pairing again. The owner reported that pairing with a new one-time code worked.
+
+| Check | Owner's report |
 |---|---|
-| Caps, Shift, digits and punctuation | Owner reported everything works. Individual key outputs were not separately described. |
-| Ctrl+A/C/V and toggling Caps off | Covered by the owner's general confirmation. |
-| Close and reopen | Owner confirmed Caps remains on after closing the keyboard. |
-| Landscape and portrait layout | Owner reported no problems overall. Individual dimensions were not measured. |
+| Pointer alignment | A slight double pointer was visible. The large drawn arrow seemed closer to the true position. |
+| Drag and tap | Felt fine. |
+| Zoom | Arrow appeared to retain its size. |
+| Sideways keyboard | Pointer still worked horizontally. |
+| Pointer toggle and reconnect | Arrow reappeared after toggling and reconnecting. |
+| Layout | The drawn cursor felt too large. The owner considered everything else good. |
 
-The companion exited successfully and reported 3,287 frames sent and zero dropped. No companion or ffmpeg process or port 8443 listener remained. A limited scan of nine recent log lines found no common secret patterns. This was not a comprehensive audit.
+Light and dark background visibility were not separately described. A smaller drawn arrow is suggested for a future iteration. No code was changed for this test.
 
-No code changes were made for these results.
+The companion exited successfully. Its two video sessions reported 3,747 and 1,969 frames sent, with zero dropped in each. No companion or ffmpeg process or port 8443 listener remained. A limited scan of 18 recent log lines found no common secret patterns. This was not a comprehensive audit.
 ## Questions for the owner
 
 _(empty)_

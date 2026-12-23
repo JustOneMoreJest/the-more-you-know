@@ -38,7 +38,7 @@
     const scale = Math.min(stage.clientWidth / REMOTE_W, stage.clientHeight / REMOTE_H) * zoom;
     if (!pointerOn || !lastCursor || !scale) { pointer.setAttribute('hidden', ''); return; }
     const k = REMOTE_W / lastCursor.w;
-    pointer.style.transform = `translate(${lastCursor.x * k}px, ${lastCursor.y * k}px) scale(${1.4 / scale})`;
+    pointer.style.transform = `translate(${lastCursor.x * k}px, ${lastCursor.y * k}px) scale(${0.9 / scale})`;
     pointer.removeAttribute('hidden');
   }
 
