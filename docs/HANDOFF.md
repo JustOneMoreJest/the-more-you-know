@@ -19,17 +19,18 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-follow-cursor`; owner approves the push first)
+Status: **ready for Codex** (branch `sideways-test-2`; docs only, the code is already on `main` and live at `?v=16`)
 
-Goal: fix for the tiny picture when typing with the phone sideways. The companion now reports the PC pointer position (about 20 times a second, only when it changes; message `{"type":"cursor","x","y"}` in video pixels). With the keyboard open in landscape the page enlarges the picture (1.5x the width-fit) and keeps the pointer centred; closing the keyboard restores the old zoom. Page `?v=15`. This also prepares the phone-drawn pointer (not built yet). Copilot only unit-tested the message on Linux; the Windows position code and the iPhone behaviour have never run.
+Goal: decide whether typing with the phone sideways is now mechanically sound, or needs adjustments or an alternative. Changes in `?v=16`: with the keyboard open in landscape the picture is 2x the width-fit and follows the PC pointer; the key row is slimmer and floats over the bottom; touching the picture keeps the keyboard open (so the pointer can be moved); close the keyboard with the Keyboard button.
 
-Steps (no admin; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-follow-cursor && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion` (the companion code changed, so it must be restarted).
-2. Owner on iPhone (`?v=15`, confirm it reloaded), sideways, Notepad open. Tap Keyboard. Is the picture now big enough to read what you type, and does it show the area around the pointer? Click on a text line low on the screen: does the view jump to it?
-3. Move the pointer from the phone (Mouse on) while the keyboard is open: does the view follow smoothly or jitter? Move the PC mouse: same?
-4. Close the keyboard: does the earlier zoom (Fit) return? Rotate portrait with the keyboard open: normal layout?
-5. Does the picture alignment of the pointer match clicks (as before)? With Windows display scaling above 100%, does the view centre on the real pointer or drift off?
-6. Check the log for secrets, quit, write results below, commit only `docs/HANDOFF.md` to `nexus-follow-cursor-results`, push, do not merge.
+Steps (no companion changes; no admin):
+1. `git fetch origin && git checkout sideways-test-2 && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion`.
+2. Owner on iPhone (`?v=16`, confirm it reloaded), sideways, Notepad open with some text. Tap Keyboard. Ask the owner and record plain answers: is the text readable at this size? Can you see what you type while typing? How many lines of Notepad are visible?
+3. With the keyboard still open, drag one finger on the picture: does the keyboard stay open and does the pointer move? Tap a line of text lower in Notepad: does it click there and does the view follow?
+4. Tap Copy/Paste/arrow buttons from the key row: all reachable and not hidden behind the keyboard or covered? Can the key row be scrolled sideways to reach Del and Undo?
+5. Close with the Keyboard button: Fit and the normal layout return? Reopen and close three times in a row: any drift in layout or zoom?
+6. Rank the options for the owner, from what was observed: (a) keep this, (b) type with the keyboard only while portrait, (c) a small on-page text line above the keyboard that shows what is being typed, (d) anything else the owner suggests. State clearly which one the owner prefers.
+7. If a fix is clearly needed, describe it exactly (what, where, rough size); do not change code. Check the log for secrets, quit, write results below, commit only `docs/HANDOFF.md` to `sideways-test-2-results`, push, do not merge.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
