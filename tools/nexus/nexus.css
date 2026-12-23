@@ -96,9 +96,11 @@ html { -webkit-text-size-adjust: 100%; }
     overflow-y: auto; display: flex; flex-direction: column;
   }
   .nexus-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin-top: .4rem; }
-  body.kb-open .nexus-buttons { display: grid; overflow-x: visible; margin-top: .4rem; }
-  body.kb-open #toolbar-toggle { display: block; }
-  body.kb-open .nexus-bar { display: flex; }
+  /* The sideways keyboard leaves very little height: no rail or title bar, the keys float over the bottom of the picture. */
+  body.kb-open { display: flex; flex-direction: column; position: relative; }
+  body.kb-open .nexus-stage { flex: 1; min-height: 0; }
+  body.kb-open .nexus-toolbar { position: absolute; left: 0; right: 0; bottom: 0; width: auto; flex-direction: row; border-left: 0; border-top: 1px solid var(--border); padding: .2rem .5rem; z-index: 5; }
+  body.kb-open .nexus-buttons { display: flex; grid-template-columns: none; }
   .nexus-toolbar.collapsed .nexus-buttons { display: none; }
   .nexus-toolbar { width: 15rem; }
   .nexus-toolbar.collapsed { padding-top: .5rem; }
