@@ -9,18 +9,23 @@ public interface IInputInjector
     void MoveBy(int dx, int dy);
     void Button(string button, bool down);
     void Wheel(int notches);
+    // Types text (any characters), and presses one allow-listed key (see InputCommand.Keys).
+    void Text(string text);
+    void Key(string key);
 }
 
 // A validated mouse command from the phone. Anything unexpected is rejected rather than guessed at.
 public sealed class InputCommand
 {
-    public const int MaxMove = 2000, MaxWheel = 20;
+    public const int MaxMove = 2000, MaxWheel = 20, MaxText = 64;
+    public static readonly string[] Keys = { "Backspace", "Enter", "Tab", "Escape", "Delete", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End" };
     static readonly string[] Buttons = { "left", "right", "middle" };
 
     public string Kind { get; private set; } = "";
     public int X { get; private set; }
     public int Y { get; private set; }
     public string Button { get; private set; } = "";
+    public string Value { get; private set; } = "";
     public bool Down { get; private set; }
 
     public static InputCommand? Parse(JsonElement root)
@@ -38,6 +43,14 @@ public sealed class InputCommand
             case "wheel":
                 if (!Int(root, "notches", MaxWheel, out var n)) return null;
                 return new InputCommand { Kind = "wheel", Y = n };
+            case "text":
+                if (!root.TryGetProperty("text", out var tx) || tx.ValueKind != JsonValueKind.String) return null;
+                var text = tx.GetString()!;
+                if (text.Length is 0 or > MaxText || text.Any(char.IsControl)) return null;
+                return new InputCommand { Kind = "text", Value = text };
+            case "key":
+                if (!root.TryGetProperty("key", out var ke) || ke.ValueKind != JsonValueKind.String || !Keys.Contains(ke.GetString())) return null;
+                return new InputCommand { Kind = "key", Value = ke.GetString()! };
             default: return null;
         }
     }
@@ -57,6 +70,8 @@ public sealed class InputCommand
         {
             case "move": injector.MoveBy(X, Y); break;
             case "wheel": injector.Wheel(Y); break;
+            case "text": injector.Text(Value); break;
+            case "key": injector.Key(Value); break;
             case "button":
                 if (Down) held.Add(Button); else held.Remove(Button);
                 injector.Button(Button, Down);
@@ -94,12 +109,15 @@ public sealed class LocalPriorityGate
 public sealed class WindowsInputInjector : IInputInjector
 {
     const int SmXVirtual = 76, SmYVirtual = 77, SmCxVirtual = 78, SmCyVirtual = 79;
-    const uint InputMouse = 0, Wheel_ = 0x0800;
+    const uint InputMouse = 0, InputKeyboard = 1, Wheel_ = 0x0800, KeyUp = 0x2, KeyUnicode = 0x4;
     const uint LeftDown = 0x2, LeftUp = 0x4, RightDown = 0x8, RightUp = 0x10, MiddleDown = 0x20, MiddleUp = 0x40;
 
     [StructLayout(LayoutKind.Sequential)] struct Point { public int X, Y; }
     [StructLayout(LayoutKind.Sequential)] struct MouseInput { public int Dx, Dy; public uint Data, Flags, Time; public UIntPtr Extra; }
-    [StructLayout(LayoutKind.Sequential)] struct Input { public uint Type; public MouseInput Mouse; }
+    [StructLayout(LayoutKind.Sequential)] struct KeyInput { public ushort Vk, Scan; public uint Flags, Time; public UIntPtr Extra; }
+    // The union is as large as its biggest member (the mouse record), so the size passed to SendInput stays correct.
+    [StructLayout(LayoutKind.Explicit)] struct InputUnion { [FieldOffset(0)] public MouseInput Mouse; [FieldOffset(0)] public KeyInput Key; }
+    [StructLayout(LayoutKind.Sequential)] struct Input { public uint Type; public InputUnion U; }
 
     [DllImport("user32.dll")] static extern bool GetCursorPos(out Point p);
     [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
@@ -147,9 +165,38 @@ public sealed class WindowsInputInjector : IInputInjector
         Send(Wheel_, unchecked((uint)(notches * 120)));
     }
 
+    static readonly Dictionary<string, ushort> VirtualKeys = new()
+    {
+        ["Backspace"] = 0x08, ["Tab"] = 0x09, ["Enter"] = 0x0D, ["Escape"] = 0x1B, ["End"] = 0x23, ["Home"] = 0x24,
+        ["ArrowLeft"] = 0x25, ["ArrowUp"] = 0x26, ["ArrowRight"] = 0x27, ["ArrowDown"] = 0x28, ["Delete"] = 0x2E,
+    };
+
+    public void Key(string key)
+    {
+        if (!VirtualKeys.TryGetValue(key, out var vk)) throw new InvalidOperationException("Unknown key.");
+        SendKeys(new[] { Kb(vk, 0, 0), Kb(vk, 0, KeyUp) });
+    }
+
+    // Unicode input types the character itself, so it works for any keyboard layout and symbol.
+    public void Text(string text)
+    {
+        var list = new List<Input>();
+        foreach (char c in text) { list.Add(Kb(0, c, KeyUnicode)); list.Add(Kb(0, c, KeyUnicode | KeyUp)); }
+        SendKeys(list.ToArray());
+    }
+
+    static Input Kb(ushort vk, ushort scan, uint flags) =>
+        new() { Type = InputKeyboard, U = new InputUnion { Key = new KeyInput { Vk = vk, Scan = scan, Flags = flags } } };
+
+    static void SendKeys(Input[] inputs)
+    {
+        if (SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()) != inputs.Length)
+            throw new InvalidOperationException("Windows refused the keyboard input (a protected window may be in front).");
+    }
+
     static void Send(uint flags, uint data)
     {
-        var input = new[] { new Input { Type = InputMouse, Mouse = new MouseInput { Flags = flags, Data = data } } };
+        var input = new[] { new Input { Type = InputMouse, U = new InputUnion { Mouse = new MouseInput { Flags = flags, Data = data } } } };
         if (SendInput(1, input, Marshal.SizeOf<Input>()) != 1) throw new InvalidOperationException("Windows refused the input (a protected window may be in front).");
     }
 }
