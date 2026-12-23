@@ -19,18 +19,18 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-caps`, PR #41; owner approved the push)
+Status: **ready for Codex** (branch `nexus-pointer`; owner approves the push first)
 
-Goal: test the new **Caps** key on the on-page keyboard (replaces the old Phone key). Page `?v=18` (confirm it reloaded; the Phone key should be gone). Page-only change: no companion restart needed beyond the usual run. Copilot only checked the logic with a fake page.
+Goal: test the **drawn pointer**. The page now draws a small white arrow at the PC pointer's position (from the companion's cursor reports), on top of the picture, constant size at any zoom. New toolbar button **Pointer** (on by default) hides/shows it. Page `?v=19`; no companion change. Copilot only checked placement in desktop Chrome (arrow lands at the right spot, ~17 px wide).
 
 Steps (no admin; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-caps && git pull`; run the companion as usual. Owner on iPhone, Notepad open, Keyboard button, sideways then portrait.
-2. Tap Caps: does it light up? Type `abc`: capitals `ABC`? Digits and punctuation unaffected?
-3. With Caps on, tap Shift then `d`: lowercase `d`? Does Shift clear afterwards?
-4. With Caps on, Ctrl then `a` / `c` / `v`: shortcuts still work (not affected)?
-5. Tap Caps again: lights off, lowercase typing again. Does Caps stay on across Close and reopening the keyboard (either is fine, just report)?
-6. Any layout problem: Caps key readable/tappable, row not overflowing in either orientation?
-7. Do not change code. Write results below, commit only `docs/HANDOFF.md` to `nexus-caps-results`, push, do not merge.
+1. `git fetch origin && git checkout nexus-pointer && git pull`; run the companion as usual. Owner on iPhone at `?v=19`.
+2. Is the arrow visible? Does it line up with the PC's real pointer (compare to the pointer in the video, if any)? Is there a double pointer, and does the arrow lead or lag the video one?
+3. Drag a finger: does the arrow move instantly and smoothly? Tap to click: does the click land where the arrow is?
+4. Zoom in and out: stays the same size and in the right place? Sideways with the on-page keyboard (follow view): still sensible?
+5. Pointer button: off hides the arrow, on shows it. Is the arrow easy to see on light and dark backgrounds?
+6. Does the arrow disappear or stay stuck after Disconnect and reconnect? (just report)
+7. Do not change code. Write results below, commit only `docs/HANDOFF.md` to `nexus-pointer-results`, push, do not merge.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
