@@ -11,6 +11,8 @@ public interface IInputInjector
     void Wheel(int notches);
     // Types text (any characters), and presses one allow-listed key (see InputCommand.Keys).
     void Text(string text);
+    // Where the pointer is, in video pixels (null if unknown).
+    (int X, int Y)? CursorPosition();
     // key is a name from InputCommand.Keys, or one letter/digit (only with modifiers, e.g. Ctrl+C). mods: ctrl, alt, shift.
     void Key(string key, IReadOnlyList<string> mods);
 }
@@ -190,6 +192,14 @@ public sealed class WindowsInputInjector : IInputInjector
     };
 
     const ushort VkControl = 0x11, VkMenu = 0x12, VkShift = 0x10;
+
+    public (int X, int Y)? CursorPosition()
+    {
+        int left = GetSystemMetrics(SmXVirtual), top = GetSystemMetrics(SmYVirtual), width = GetSystemMetrics(SmCxVirtual);
+        if (width <= 0 || !GetCursorPos(out var p)) return null;
+        double scale = (double)_videoWidth / width;
+        return ((int)Math.Round((p.X - left) * scale), (int)Math.Round((p.Y - top) * scale));
+    }
 
     public void Key(string key, IReadOnlyList<string> mods)
     {

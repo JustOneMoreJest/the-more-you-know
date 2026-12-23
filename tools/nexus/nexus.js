@@ -55,7 +55,7 @@
     if (following()) {
       if (followZoom === null) followZoom = zoom;
       const fitScale = Math.min(stage.clientWidth / REMOTE_W, stage.clientHeight / REMOTE_H);
-      zoom = Math.min(MAX_ZOOM, Math.max(1, 1.5 * (stage.clientWidth / REMOTE_W) / fitScale));
+      zoom = Math.min(MAX_ZOOM, Math.max(1, 2 * (stage.clientWidth / REMOTE_W) / fitScale));
       layout(); showCursor();
     } else if (followZoom !== null) {
       zoom = followZoom; followZoom = null; layout();
@@ -92,7 +92,10 @@
     if (window.NexusInputClearMods) window.NexusInputClearMods();
   }
   document.addEventListener('pointerdown', e => {
-    if (!e.target.closest('#btn-keyboard, #keyboard-input, .kb-key')) closeKeyboard();
+    if (e.target.closest('#btn-keyboard, #keyboard-input, .kb-key')) return;
+    // Sideways the picture is the only way to move the pointer while typing, so touching it keeps the keyboard open.
+    if (e.target.closest('#stage') && matchMedia('(orientation: landscape)').matches) return;
+    closeKeyboard();
   });
   // Tapping an extra-key button makes iOS drop focus from the hidden box; that must not close the keyboard.
   let keepKeyboardUntil = 0;
