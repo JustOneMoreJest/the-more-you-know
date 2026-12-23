@@ -95,21 +95,33 @@
   // Keyboard: the hidden text box (opened by the Keyboard button) turns typing into text/key commands.
   const kb = $('keyboard-input');
   const KEYS = { Backspace: 1, Enter: 1, Tab: 1, Escape: 1, Delete: 1, ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, Home: 1, End: 1 };
-  const sendKey = key => send({ kind: 'key', key });
+  // Ctrl/Alt/Shift are one-shot: tap one, then the next key (typed or a button) goes out as a shortcut.
+  const activeMods = new Set();
+  const modButtons = [...document.querySelectorAll('.kb-key[data-mod]')];
+  const refreshMods = () => modButtons.forEach(b => b.setAttribute('aria-pressed', String(activeMods.has(b.dataset.mod))));
+  const takeMods = () => { const m = [...activeMods]; activeMods.clear(); refreshMods(); return m; };
+  const sendKey = (key, mods) => send(mods && mods.length ? { kind: 'key', key, mods } : { kind: 'key', key });
   const sendText = text => {
     const chars = Array.from(text.replace(/[\u0000-\u001f\u007f-\u009f]/g, '')); // by code point, so emoji are never split
+    if (activeMods.size && chars.length && /^[A-Za-z0-9]$/.test(chars[0])) { sendKey(chars[0], takeMods()); chars.shift(); }
+    else if (activeMods.size) takeMods(); // a modifier can't apply to this character; don't leave it stuck on
     for (let i = 0; i < chars.length; i += 16) send({ kind: 'text', text: chars.slice(i, i + 16).join('') });
   };
   kb.addEventListener('keydown', e => {
-    if (KEYS[e.key]) { e.preventDefault(); sendKey(e.key); }
+    if (KEYS[e.key]) { e.preventDefault(); sendKey(e.key, takeMods()); }
   });
   kb.addEventListener('input', e => {
-    if (e.inputType === 'insertLineBreak') sendKey('Enter');
-    else if (e.inputType === 'deleteContentBackward') sendKey('Backspace');
+    if (e.inputType === 'insertLineBreak') sendKey('Enter', takeMods());
+    else if (e.inputType === 'deleteContentBackward') sendKey('Backspace', takeMods());
     else if (e.inputType && e.inputType.startsWith('insert') && e.data) sendText(e.data);
     kb.value = '';
   });
-  document.querySelectorAll('.kb-key').forEach(b => { b.onclick = () => sendKey(b.dataset.key); });
+  document.querySelectorAll('.kb-key').forEach(b => {
+    if (b.dataset.mod) b.onclick = () => { activeMods.has(b.dataset.mod) ? activeMods.delete(b.dataset.mod) : activeMods.add(b.dataset.mod); refreshMods(); };
+    else if (b.dataset.combo) b.onclick = () => sendKey(b.dataset.combo, ['ctrl', ...takeMods().filter(m => m !== 'ctrl')]);
+    else b.onclick = () => sendKey(b.dataset.key, takeMods());
+  });
+  window.NexusInputClearMods = () => { activeMods.clear(); refreshMods(); };
 
   function apply() {
     stage.classList.toggle('mouse', enabled);
