@@ -19,23 +19,17 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-shortcuts`; owner approves the push first)
+Status: **ready for Codex** (branch `sideways-test`; docs only, the fix is already on `main` and live at `?v=14`)
 
-Goal: test **keyboard shortcuts** and the **compact keyboard layout**. Page `?v=13`.
-- New buttons while the keyboard is open: Copy, Paste, Cut, All, Undo (Ctrl+C/V/X/A/Z), and one-shot Ctrl, Alt, Shift (tap, then the next key you type or tap, e.g. Ctrl then phone key "f"; Shift then an arrow selects). Windows key and function keys are deliberately not included (Win+L would lock the PC).
-- Layout: with the keyboard open in portrait, the title bar and "Hide controls" are hidden and all keys sit in one sideways-scrolling row, so the picture stays larger. Landscape keeps the side rail.
-- Also re-test the Esc/Tab/arrow/Del buttons, which did nothing last time (fix in v12).
+Goal: check the **sideways (landscape) keyboard layout fix**. Last test: with the phone sideways and the keyboard open, the picture was a thin strip. The fix: in landscape with the keyboard open, the side rail and title bar are hidden and the keys float in one scrolling row over the bottom of the picture.
 
-Steps (no admin; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-shortcuts && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion`.
-2. Owner on iPhone (`?v=13`): in Notepad type a sentence, tap All, Copy, click at the end, Paste; then Cut, Undo. Report each.
-3. Ctrl button then type `a` on the phone keyboard (select all); Shift then an arrow (select); Alt then Tab is allowed to behave however Windows does, report it.
-4. Esc, Tab, arrows, Del buttons: do they work now and does the keyboard stay open?
-5. Is any modifier ever left stuck on the PC afterwards (type normally, check capitals/shortcuts behave normally)? Does a lit modifier button clear when the keyboard closes?
-6. Layout: in portrait with the keyboard open, how big is the picture, can you scroll the key row, is everything tappable? Same in landscape; after closing, does the normal toolbar and title bar return?
-7. Check the log for secrets (typed text must not appear), quit, write results below, commit only `docs/HANDOFF.md` to `nexus-shortcuts-results`, push, do not merge.
-
-Note for Codex: Actions runs the routine tests on PRs touching `companion/`; focus on the real keyboard and the iPhone.
+Steps (no companion changes; no admin):
+1. `git fetch origin && git checkout sideways-test && git pull`; `dotnet run -- serve` in `companion\Nexus.Companion`.
+2. Owner on iPhone (`?v=14`; make sure the page really reloaded): connect, turn the phone sideways, tap Keyboard. Report: how much of the picture is visible above the keyboard, are the keys in one row at the bottom of the picture and can you scroll it sideways, can you tap Copy/Paste/arrows and type, can you close the keyboard (Keyboard button, or tap the picture).
+3. After closing: do the side rail, title bar and normal picture come back? Rotate to portrait with the keyboard open and then closed: any leftover odd layout?
+4. Open the keyboard in portrait, rotate sideways, then back: any stuck layout?
+5. If it is still bad, describe it exactly (what is where, roughly how many pixels or what fraction of the screen) and, if you can, check whether the page height seems wrong. Do not change code; Copilot will fix it.
+6. Check the log for secrets, quit, write results below, commit only `docs/HANDOFF.md` to `sideways-test-results`, push, do not merge.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
