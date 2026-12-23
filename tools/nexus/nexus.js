@@ -52,6 +52,33 @@
     if (on) input.focus(); else input.blur();
   };
 
+  // iOS buttons don't take focus, so tapping elsewhere would leave the keyboard open; close it.
+  function closeKeyboard() {
+    const input = $('keyboard-input');
+    if (input.hidden) return;
+    input.hidden = true; input.blur();
+    setPressed($('btn-keyboard'), false);
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!e.target.closest('#btn-keyboard, #keyboard-input')) closeKeyboard();
+  });
+  $('keyboard-input').addEventListener('blur', closeKeyboard);
+
+  // iOS draws the keyboard over the page. Shrink the page to the visible area while it is open so the
+  // toolbar (and its Keyboard button) stays above the keyboard and you can always tap out.
+  function fitToVisible() {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const open = !$('keyboard-input').hidden && vv.height < window.innerHeight - 100;
+    document.body.style.height = open ? vv.height + 'px' : '';
+    if (open) window.scrollTo(0, 0);
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitToVisible);
+    window.visualViewport.addEventListener('scroll', fitToVisible);
+  }
+  $('btn-keyboard').addEventListener('click', () => setTimeout(fitToVisible, 300));
+
   $('toolbar-toggle').onclick = e => {
     const collapsed = toolbar.classList.toggle('collapsed');
     e.currentTarget.setAttribute('aria-expanded', String(!collapsed));
