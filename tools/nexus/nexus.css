@@ -67,7 +67,9 @@ body.nexus { touch-action: manipulation; -webkit-touch-callout: none; -webkit-us
 .nexus-toolbar button:disabled { opacity: .5; }
 
 /* While the keyboard is open only its own button stays, so the keyboard can use the space and the picture stays visible. */
-body.kb-open .nexus-buttons > :not(#btn-keyboard) { display: none; }
+body.kb-open .nexus-buttons > :not(#btn-keyboard):not(.kb-key) { display: none; }
+.kb-key { display: none; }
+body.kb-open .kb-key { display: inline-block; }
 
 .nexus-kb { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; }
 

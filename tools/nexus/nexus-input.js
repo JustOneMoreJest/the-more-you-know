@@ -92,6 +92,25 @@
   stage.addEventListener('touchend', end, { passive: false });
   stage.addEventListener('touchcancel', e => { if (enabled) { releaseHeld(); mode = 'idle'; } }, { passive: false });
 
+  // Keyboard: the hidden text box (opened by the Keyboard button) turns typing into text/key commands.
+  const kb = $('keyboard-input');
+  const KEYS = { Backspace: 1, Enter: 1, Tab: 1, Escape: 1, Delete: 1, ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, Home: 1, End: 1 };
+  const sendKey = key => send({ kind: 'key', key });
+  const sendText = text => {
+    const chars = Array.from(text.replace(/[\u0000-\u001f\u007f-\u009f]/g, '')); // by code point, so emoji are never split
+    for (let i = 0; i < chars.length; i += 16) send({ kind: 'text', text: chars.slice(i, i + 16).join('') });
+  };
+  kb.addEventListener('keydown', e => {
+    if (KEYS[e.key]) { e.preventDefault(); sendKey(e.key); }
+  });
+  kb.addEventListener('input', e => {
+    if (e.inputType === 'insertLineBreak') sendKey('Enter');
+    else if (e.inputType === 'deleteContentBackward') sendKey('Backspace');
+    else if (e.inputType && e.inputType.startsWith('insert') && e.data) sendText(e.data);
+    kb.value = '';
+  });
+  document.querySelectorAll('.kb-key').forEach(b => { b.onclick = () => sendKey(b.dataset.key); });
+
   function apply() {
     stage.classList.toggle('mouse', enabled);
     btn.setAttribute('aria-pressed', String(enabled));
