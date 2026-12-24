@@ -19,17 +19,17 @@ The owner (non-technical) relays messages and approves anything risky.
 3. The owner tells Copilot "Codex responded". Copilot fetches the branch and reads the results.
 
 ## Current task
-Status: **ready for Codex** (branch `nexus-audio-companion`; owner approves the push first)
+Status: **ready for Codex** (branch `nexus-audio-page`; page `?v=25`; companion unchanged from main)
 
-Goal: test **audio in the real companion** (no page support yet, so this is a command-line level test). New in the companion: settings `AllowAudio` (default true) and `AudioBitrateKbps` (default 128); the startup line now ends with `audio on (128 kbps)`. A signed-in phone can send `{"type":"audio","action":"list"}`, `{"type":"audio","action":"start","device":"<id>|null","pc":true|false}` and `{"type":"audio","action":"stop"}`; audio frames arrive as binary messages starting with byte `0x02`. `pc:false` mutes the PC speakers for as long as the session lives. 81 tests pass on Linux (fake backend); the real Windows audio code (a copy of what the audio spike proved) is untested inside the real companion.
+Goal: first real end-to-end test of PC audio on the iPhone. New: a **Sound** button in the toolbar opens a panel with a source picker, "Play on" checkboxes (PC speakers / This phone, at least one must stay on), a phone volume slider with Reset, and a Listen button. The headless-Chrome check against a fake PC passed; nothing has been tried on the real PC or phone.
 
-Steps (no admin; no PATH or firewall changes):
-1. `git fetch origin && git checkout nexus-audio-companion && git pull`; `dotnet test` in `companion\Nexus.Companion.Tests` (expect 81 pass; the new ones are `AudioCommandTests` and `AudioServerTests`).
-2. Run the companion as usual. Confirm the startup line says `audio on (128 kbps)` and that video, mouse and keyboard still work from the phone at `?v=24` (the page is unchanged).
-3. Without a page that speaks the audio protocol, test the protocol with a small throwaway script on the PC (not committed): sign in with a paired secret over the WebSocket like the page does, send `list`, `start` (device null, pc true), count binary frames starting with 0x02 for 5 seconds (~50 per second), send `stop`. If scripting auth is awkward, report that and stop here; Copilot will build the page next and the real test happens there. Report results; do not paste secrets.
-4. If step 3 works: also try `pc:false` with music playing on the PC: PC goes silent, frames keep coming with real size (not all tiny); disconnect: PC audio returns. Kill the companion while muted: next start prints "Restored the PC speakers".
-5. Set `"AllowAudio": false` in `%LOCALAPPDATA%\NexusCompanion\config.json` (ask the owner first), restart: startup says `audio off`, `list` answers `AudioUnavailable`. Restore the setting.
-6. Do not change code. Write results below, commit only `docs/HANDOFF.md` to `nexus-audio-companion-results`, push, do not merge.
+Steps (no admin; no firewall changes; the owner holds the phone):
+1. Pull the branch, restart the companion normally (startup line should say audio on).
+2. Phone: open the page with `?v=25`, connect, tap Sound. Confirm the source list shows the default PC sound plus real devices, tap Listen with both outputs on while the PC plays music: sound on phone, PC still plays. Check the phone's Silent switch on and off.
+3. Untick "PC speakers" (phone only): PC goes silent, phone keeps playing, notice appears. Tick it back: PC returns. Try unticking both: it must refuse.
+4. Stop listening: PC audio is normal. Listen again then Disconnect: PC audio is normal. With phone only, kill the companion and restart: it should say it restored the speakers.
+5. Pick a microphone source if one exists; report whether it works.
+6. Report subjective quality, any crackle/dropouts, rough delay versus video (is it noticeably behind?), and whether the phone is locked/backgrounded behavior. Do not change code. Write results below, commit only `docs/HANDOFF.md` to `nexus-audio-page-results`, push, do not merge.
 
 ## Previous tasks (done): pairing phone test on branch `pairing-phone-test`
 (Results below under "Results from Codex".)
