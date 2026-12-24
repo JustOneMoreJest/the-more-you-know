@@ -61,20 +61,25 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: `nexus-pointer-size-results`. Only the handoff document changed for these results.
+Branch: `audio-spike-results`. The handoff and the spike's temporary test page changed. The test page change was retained at the owner's request so future spike runs request a playback audio session in iOS Safari.
 
-The owner approved publishing the website and running the paired-phone test. PR #48 published the v24 website files. Codex verified v24 was live. The updated companion ran as a regular user. All 65 Windows automated tests passed.
+NuGet restore completed for NAudio 2.2.1 and Concentus 2.2.3. The spike ran on Windows as a regular user. No firewall changes or Administrator access were used.
 
 | Check | Result |
 |---|---|
-| Pointer size and appearance | Owner reported, “this is perfection works just as intended and looks as intended to”. |
-| Size relative to Windows cursor | The owner's overall approval indicates the new size met expectations. A separate numerical comparison was not reported. |
-| Fit zoom and sideways keyboard | Included in the requested check; the owner reported the result looked as intended without separate details. |
-| Windows Accessibility pointer-size change | Optional check not performed. |
+| Devices | One active default output, Headphones (High Definition Audio Device), unmuted at 100%. One active default microphone, Microphone (High Definition Audio Device). |
+| WASAPI capture while muted | Default output peaks were 0.462 while unmuted, 0.439 while muted, and 0.639 after restore. Result: GOOD. The tool reported “Speakers muted now: False”. |
+| iPhone Opus playback | Without a playback audio session, Safari decoded about 130 kbps with zero underruns and zero errors, but the owner heard nothing while Silent Mode was on. |
+| Silent Mode fix | The test page now sets `navigator.audioSession.type = 'playback'` before creating AudioContext when the API exists. The owner heard the 440 Hz test tone with Silent Mode on, then said the real PC stream was “straight up perfect”. |
+| Phone-only mode | Owner reported audio worked with the PC output muted. After normal disconnect, PC audio returned. |
+| Abrupt stop recovery | Codex force-stopped the exact phone-only spike process while connected. The restore marker appeared. On restart, the console printed “Restored the PC speakers”. The owner confirmed PC audio returned. |
+| iPhone lock | Owner confirmed audio kept playing while the phone was locked for 10 seconds. |
 
-The companion exited successfully and reported 1,215 frames sent and zero dropped. No companion or ffmpeg process or port 8443 listener remained. A limited scan of nine recent log lines found no common secret patterns. This was not a comprehensive audit.
+The PC sent approximately 129 kbps during the real stream. The corrected real-stream client counters, a precise latency measurement, and a 64 kbps comparison were not provided or run. The optional Accessibility pointer test is unrelated and was not performed.
 
-No code changes were made for these results.
+The Audio Session API is feature-detected. The tested page setting is for the throwaway spike only. The permanent Nexus page and companion were not changed for audio. The setting may cause the browser audio session to interrupt or take priority over other phone audio.
+
+After the tests, the audio server stopped, the temporary test page edit was confirmed against the spike branch, and no port 8444 listener or spike process remained. The speaker restore marker was absent. Test URLs and tokens were not added to the repository.
 ## Questions for the owner
 
 _(empty)_

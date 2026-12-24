@@ -23,6 +23,11 @@ const TARGET = 0.15; // seconds of audio kept buffered before playing; raise it 
 
 async function start() {
   if (!('AudioDecoder' in window)) { log('This browser has no WebCodecs AudioDecoder.'); return; }
+  // iOS Safari may route Web Audio through the silent-mode audio category unless media playback is declared.
+  if ('audioSession' in navigator) {
+    try { navigator.audioSession.type = 'playback'; log('Audio session: playback'); }
+    catch (e) { log('Could not set playback audio session: ' + e.message); }
+  } else log('Audio session selection is unavailable in this browser.');
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC({ sampleRate: 48000, latencyHint: 'interactive' });
   await ctx.resume(); // must happen inside the tap
