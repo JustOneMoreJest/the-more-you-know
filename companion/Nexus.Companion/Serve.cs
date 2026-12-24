@@ -45,10 +45,13 @@ static class Serve
             { log.Warn($"Could not inspect ffmpeg ({e.Message}): video is disabled."); }
         }
         IInputInjector? input = config.AllowInput && OperatingSystem.IsWindows() ? new WindowsInputInjector(config.Width) : null;
-        var server = new CompanionServer(config, store, pairing, log, video, input);
+        IAudioBackend? audio = config.AllowAudio && OperatingSystem.IsWindows() ? new WindowsAudioBackend(config.AudioBitrateKbps) : null;
+        // If the process is killed or crashes while the PC speakers are muted for the phone, put them back.
+        if (audio != null) AppDomain.CurrentDomain.ProcessExit += (_, _) => MuteGuard.RestoreLeftover();
+        var server = new CompanionServer(config, store, pairing, log, video, input, audio);
         var app = server.Build(cert);
         await app.StartAsync();
-        log.Info($"Listening on {(cert != null ? "wss" : "ws")}://{config.BindAddress}:{config.Port}/ws ({(video != null ? $"video: {config.Encoder} {config.Width}px {config.Fps} fps" : "video disabled")}; remote input {(input != null ? "on" : "off")})");
+        log.Info($"Listening on {(cert != null ? "wss" : "ws")}://{config.BindAddress}:{config.Port}/ws ({(video != null ? $"video: {config.Encoder} {config.Width}px {config.Fps} fps" : "video disabled")}; remote input {(input != null ? "on" : "off")}; audio {(audio != null ? $"on ({config.AudioBitrateKbps} kbps)" : "off")})");
         Console.WriteLine("Commands: pair | list | revoke <id> | disconnect | quit");
 
         using var hotkey = EmergencyHotkey.TryStart(() =>
