@@ -7,7 +7,7 @@
 <title>Nexus | The More You Know</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../../assets/css/site.css?v=4">
-<link rel="stylesheet" href="nexus.css?v=24">
+<link rel="stylesheet" href="nexus.css?v=25">
 </head>
 <body class="nexus">
 <header class="nexus-bar">
@@ -48,6 +48,23 @@
 
 <input id="keyboard-input" class="nexus-kb" type="text" aria-label="Keyboard input" autocapitalize="none" autocorrect="off" spellcheck="false" hidden>
 
+<div id="sound-panel" class="nexus-sound" role="group" aria-label="Sound" hidden>
+  <label>Sound source
+    <select id="sound-source"></select>
+  </label>
+  <fieldset>
+    <legend>Play on</legend>
+    <label><input type="checkbox" id="out-pc" checked> PC speakers</label>
+    <label><input type="checkbox" id="out-phone" checked> This phone</label>
+  </fieldset>
+  <p id="sound-muted" class="hint" hidden>The PC speakers are muted by Nexus while you listen, and come back when you stop or disconnect.</p>
+  <label>Phone volume
+    <span class="sound-vol"><input type="range" id="sound-vol" min="0" max="1" step="0.05" value="1"><button type="button" id="btn-vol-reset">Reset</button></span>
+  </label>
+  <button id="btn-listen" type="button" class="primary">Listen on this phone</button>
+  <p id="sound-msg" class="msg" role="status"></p>
+</div>
+
 <nav id="toolbar" class="nexus-toolbar" aria-label="Remote controls">
   <button id="toolbar-toggle" type="button" aria-expanded="true" aria-controls="toolbar-buttons">Hide controls</button>
   <div id="toolbar-buttons" class="nexus-buttons">
@@ -57,6 +74,7 @@
     <button id="btn-zoom-in" type="button" aria-label="Zoom in">+</button>
     <button id="btn-scroll" type="button" aria-pressed="false" title="On: one finger scrolls instead of moving the pointer.">Scroll</button>
     <button id="btn-mouse" type="button" aria-pressed="true" title="On: your finger moves the PC mouse. Off: your finger pans the zoomed view.">Mouse</button>
+    <button id="btn-sound" type="button" aria-pressed="false" aria-expanded="false" aria-controls="sound-panel">Sound</button>
     <button id="btn-keyboard" type="button" aria-pressed="false">Keyboard</button>
     <button type="button" class="kb-key" data-combo="c">Copy</button>
     <button type="button" class="kb-key" data-combo="v">Paste</button>
@@ -76,9 +94,10 @@
     <button id="btn-disconnect" type="button" disabled>Disconnect</button>
   </div>
 </nav>
-<script src="nexus.js?v=24"></script>
-<script src="nexus-connection.js?v=24"></script>
-<script src="nexus-input.js?v=24"></script>
-<script src="nexus-osk.js?v=24"></script>
+<script src="nexus.js?v=25"></script>
+<script src="nexus-connection.js?v=25"></script>
+<script src="nexus-input.js?v=25"></script>
+<script src="nexus-osk.js?v=25"></script>
+<script src="nexus-audio.js?v=25"></script>
 </body>
 </html>

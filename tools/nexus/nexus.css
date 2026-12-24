@@ -121,3 +121,15 @@ html { -webkit-text-size-adjust: 100%; }
 .osk-key.wide { flex-grow: 1.6; }
 .osk-key.xwide { flex-grow: 5; }
 body.osk-open .nexus-toolbar { display: none; }
+
+/* Sound panel: sits above the toolbar. */
+.nexus-sound { flex: none; background: var(--surface); border-top: 1px solid var(--border); padding: .6rem 1rem; display: flex; flex-direction: column; gap: .5rem; max-height: 45vh; overflow-y: auto; }
+.nexus-sound[hidden] { display: none; }
+.nexus-sound select { width: 100%; min-height: 44px; font: inherit; }
+.nexus-sound fieldset { border: 1px solid var(--border); border-radius: 8px; display: flex; gap: 1rem; flex-wrap: wrap; }
+.nexus-sound fieldset label { display: flex; align-items: center; gap: .4rem; min-height: 36px; }
+.sound-vol { display: flex; gap: .5rem; align-items: center; }
+.sound-vol input { flex: 1; min-height: 36px; }
+.nexus-sound button { min-height: 44px; font: inherit; }
+body.osk-open .nexus-sound, body.kb-open .nexus-sound { display: none; }
+body.kb-open #btn-sound { display: none; }

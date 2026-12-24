@@ -126,7 +126,11 @@
     socket.binaryType = 'arraybuffer';
     socket.onopen = () => { opened = true; socket.send(JSON.stringify(firstMessage())); };
     socket.onmessage = e => {
-      if (typeof e.data !== 'string') return onFrame(e.data);
+      if (typeof e.data !== 'string') {
+        // Audio frames start with 0x02; video frames start with 0 or 1.
+        if (new Uint8Array(e.data, 0, 1)[0] === 2) return window.NexusAudio && window.NexusAudio.frame(e.data);
+        return onFrame(e.data);
+      }
       let m; try { m = JSON.parse(e.data); } catch { return; }
       if (m.type === 'paired') {
         localStorage.setItem(KEY, JSON.stringify({ deviceId: m.deviceId, secret: m.secret }));
@@ -135,6 +139,7 @@
       else if (m.type === 'error') failure = ERRORS[m.reason] || 'The PC refused the connection.';
       else if (m.type === 'cursor') { if (window.NexusView && Number.isFinite(m.x) && Number.isFinite(m.y)) window.NexusView.cursor(m.x, m.y, canvas.width, typeof m.shape === 'string' ? m.shape : 'arrow', Number.isFinite(m.size) && m.size > 0 ? m.size : 32); }
       else if (m.type === 'input') { if (m.state === 'unavailable') window.NexusInput && window.NexusInput.unavailable(); }
+      else if (m.type === 'audio') { if (window.NexusAudio) window.NexusAudio.message(m); }
       else if (m.type === 'video') {
         if (m.state === 'started') setStatus(live ? 'Live' : 'Waiting for video…');
         else if (m.state === 'error') { failure = ERRORS[m.reason] || 'Video error.'; resetVideo(); }
@@ -142,7 +147,7 @@
     };
     socket.onclose = ev => {
       const wasLive = $('connect').hidden;
-      ws = null; resetVideo();
+      ws = null; resetVideo(); if (window.NexusAudio) window.NexusAudio.close();
       if (failure) return showPanel(failure);
       if (closing) return showPanel('');
       if (!opened) return showPanel("Couldn't reach the PC. Check that Tailscale is on, the companion is running, and the address is right.");
