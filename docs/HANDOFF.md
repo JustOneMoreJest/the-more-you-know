@@ -57,19 +57,24 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: `nexus-audio-companion-results`. Only the handoff document changed for these results.
+Branch: `nexus-audio-page-results`. Only this handoff document changed.
 
-The test project was restored from the local package cache. NuGet's vulnerability metadata service was unreachable, producing NU1900 warnings. The Windows test run passed all 81 tests, with zero failures.
+With owner approval, PR #51 was merged and v25 was verified live. The companion ran as a regular user with audio on at 128 kbps.
 
 | Check | Result |
 |---|---|
-| Companion defaults | Started normally and printed “audio on (128 kbps)”. No settings were changed. |
-| Existing phone page | Owner confirmed video, mouse and keyboard all worked as usual on the v24 page. |
-| Real audio command protocol | Not tested. A local test script would need the phone's pairing secret to authenticate. The companion stores only its hash, and the secret remains on the phone. No secret was requested or exposed. The handoff says to stop here if script authentication is awkward. |
-| `pc:false`, audio frames and recovery | Not tested because the authenticated protocol test could not safely proceed. |
-| `AllowAudio: false` | Not changed. The handoff asks for owner approval before this configuration change. |
+| PC and phone audio together | Owner heard audio from both the iPhone and PC. |
+| Phone only | Owner reported PC audio stopped while phone audio continued. A notice was shown. |
+| Both outputs off | Owner confirmed the page refused this. Turning PC speakers back on restored PC audio. |
+| Stop and disconnect | Owner said PC audio was normal throughout these checks. |
+| Abrupt stop recovery | Codex force-stopped the companion during phone-only listening. Restart printed “Restored the PC speakers”. Owner confirmed PC audio had returned after restart. The restore marker was later absent. |
+| Microphone source | Not tested. Owner said their microphone is currently broken. Keep the microphone option visible as a future capability. |
+| Quality, latency and phone lock | Owner reported no audio complaints. They did not separately report a delay measurement or phone-lock behavior. |
+| Silent Mode on/off | Not separately reported in this v25 run. The prior spike test demonstrated playback in Silent Mode with the playback audio session setting. |
 
-The companion was stopped. No code, audio settings, firewall rules or pairing records were changed during this task. The remaining real Windows audio behavior inside the permanent companion requires a phone page that can send the audio protocol.
+NuGet restore used cached packages. It printed NU1900 warnings because the vulnerability metadata service was unreachable. No firewall or configuration changes were made. The original audio setting remained at its default.
+
+The companion was stopped after testing. No code changes were made for this task. The microphone option remains in the v25 UI for later testing when a working microphone is available.
 ## Questions for the owner
 
 _(empty)_
