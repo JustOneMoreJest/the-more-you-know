@@ -40,11 +40,12 @@ public sealed class CompanionServer
     CancellationTokenSource? _activeCts;
     readonly VideoSourceFactory? _video;
     readonly IInputInjector? _input;
+    readonly IAudioBackend? _audio;
 
     // video: null means video is unavailable (e.g. ffmpeg missing or not allowed by the settings).
-    public CompanionServer(CompanionConfig config, DeviceStore store, PairingManager pairing, Log log, VideoSourceFactory? video = null, IInputInjector? input = null)
+    public CompanionServer(CompanionConfig config, DeviceStore store, PairingManager pairing, Log log, VideoSourceFactory? video = null, IInputInjector? input = null, IAudioBackend? audio = null)
     {
-        _config = config; _store = store; _pairing = pairing; _log = log; _video = video; _input = input;
+        _config = config; _store = store; _pairing = pairing; _log = log; _video = video; _input = input; _audio = audio;
         _origins = new HashSet<string>(config.AllowedOrigins, StringComparer.OrdinalIgnoreCase);
     }
 
@@ -258,6 +259,55 @@ public sealed class CompanionServer
             });
         }
 
+        CancellationTokenSource? audioCts = null;
+        Task? audioTask = null;
+        IAudioSession? audioSession = null;
+
+        async Task StopAudioAsync()
+        {
+            var cts = audioCts; var task = audioTask; var session = audioSession;
+            audioCts = null; audioTask = null; audioSession = null;
+            if (cts == null) return;
+            cts.Cancel();
+            try { await task!; } catch (Exception e) when (e is OperationCanceledException or WebSocketException or ObjectDisposedException) { }
+            session?.Dispose(); // also puts the PC speakers back if the session had muted them
+            cts.Dispose();
+        }
+
+        async Task HandleAudioAsync(AudioCommand cmd)
+        {
+            if (_audio == null) { await SendJson(new { type = "audio", state = "error", reason = "AudioUnavailable" }, ct); return; }
+            if (cmd.Action == "list")
+            {
+                try { await SendJson(new { type = "audio", state = "devices", devices = _audio.List().Select(d => new { id = d.Id, name = d.Name, kind = d.Kind, isDefault = d.IsDefault }) }, ct); }
+                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or System.Runtime.InteropServices.COMException)
+                { _log.Error($"Could not list audio devices: {e.Message}"); await SendJson(new { type = "audio", state = "error", reason = "AudioFailed" }, ct); }
+            }
+            else if (cmd.Action == "stop") { await StopAudioAsync(); await SendJson(new { type = "audio", state = "stopped" }, ct); }
+            else
+            {
+                await StopAudioAsync(); // choosing a new source replaces the old one
+                IAudioSession session;
+                try { session = _audio.Open(cmd.DeviceId, !cmd.PcOutput); }
+                catch (FileNotFoundException) { await SendJson(new { type = "audio", state = "error", reason = "DeviceNotFound" }, ct); return; }
+                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or System.Runtime.InteropServices.COMException or IOException)
+                { _log.Error($"Could not start audio: {e.Message}"); await SendJson(new { type = "audio", state = "error", reason = "AudioFailed" }, ct); return; }
+                var cts = audioCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                audioSession = session;
+                await SendJson(new { type = "audio", state = "started", pcOutput = cmd.PcOutput }, ct);
+                _log.Info($"Audio started for '{device.Name}' ({device.Id}); PC speakers {(cmd.PcOutput ? "stay on" : "muted while listening")}");
+                audioTask = Task.Run(async () =>
+                {
+                    try { await session.RunAsync((frame, c) => Send(frame, WebSocketMessageType.Binary, c), cts.Token); }
+                    catch (OperationCanceledException) { }
+                    catch (Exception e) when (e is IOException or WebSocketException or ObjectDisposedException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+                    { if (!cts.IsCancellationRequested) _log.Warn($"Audio stopped: {e.Message}"); }
+                    if (!cts.IsCancellationRequested)
+                        try { await SendJson(new { type = "audio", state = "error", reason = "AudioEnded" }, ct); } catch (Exception e) when (e is OperationCanceledException or WebSocketException) { }
+                });
+            }
+        }
+
         using var reg = ct.Register(() => _ = Task.Run(async () =>
         {
             await CloseAsync(ws, WebSocketCloseStatus.PolicyViolation, "Disconnected by the PC");
@@ -310,6 +360,8 @@ public sealed class CompanionServer
 
                 string? action = null;
                 InputCommand? input = null;
+                AudioCommand? audioCmd = null;
+                bool audioBad = false;
                 try
                 {
                     using var doc = JsonDocument.Parse(buf.AsMemory(0, r.Count));
@@ -318,11 +370,14 @@ public sealed class CompanionServer
                     {
                         if (t.GetString() == "video" && root.TryGetProperty("action", out var a) && a.ValueKind == JsonValueKind.String) action = a.GetString();
                         else if (t.GetString() == "input") input = InputCommand.Parse(root);
+                        else if (AudioCommand.IsAudio(root)) { audioCmd = AudioCommand.Parse(root); audioBad = audioCmd == null; }
                     }
                 }
                 catch (JsonException) { }
 
-                if (input != null)
+                if (audioCmd != null) await HandleAudioAsync(audioCmd);
+                else if (audioBad) await CloseAsync(ws, WebSocketCloseStatus.InvalidPayloadData, "Invalid audio command");
+                else if (input != null)
                 {
                     if (_input == null) { if (!inputRefused) { inputRefused = true; await SendJson(new { type = "input", state = "unavailable" }, ct); } continue; }
                     if (!inputLogged) { inputLogged = true; _log.Info($"Remote input started from '{device.Name}' ({device.Id})"); }
@@ -340,6 +395,7 @@ public sealed class CompanionServer
         {
             cursorCts.Cancel();
             await StopVideoAsync();
+            await StopAudioAsync();
             // Never leave a mouse button stuck down on the PC if the phone drops mid-press.
             if (_input != null) foreach (var b in held.ToList()) try { _input.Button(b, false); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
         }

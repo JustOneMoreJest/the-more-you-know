@@ -25,6 +25,10 @@ public sealed class CompanionConfig
     public bool AllowGplFfmpeg { get; set; }
     // Lets a paired phone move the mouse and click. Turn off for a view-only companion.
     public bool AllowInput { get; set; } = true;
+    // Lets a paired phone listen to PC audio (and, if it chooses, silence the PC speakers meanwhile). Turn off to disable audio entirely.
+    public bool AllowAudio { get; set; } = true;
+    // Opus bitrate for PC audio. 128 sounds crisp at about 58 MB per hour.
+    public int AudioBitrateKbps { get; set; } = 128;
     // Off by default. Allows binding to non-Tailscale addresses (e.g. 0.0.0.0), which exposes the PC to the local network.
     public bool AllowNonTailscaleBind { get; set; }
 
@@ -67,6 +71,7 @@ public sealed class CompanionConfig
         if (Width is < 160 or > 3840) problems.Add("Width must be between 160 and 3840.");
         if (Fps is < 1 or > 30) problems.Add("Fps must be between 1 and 30.");
         if (BitrateKbps is < 100 or > 20000) problems.Add("BitrateKbps must be between 100 and 20000.");
+        if (AudioBitrateKbps is < 16 or > 510) problems.Add("AudioBitrateKbps must be between 16 and 510.");
         if (AllowedOrigins.Count == 0) problems.Add("AllowedOrigins must contain at least one origin.");
         foreach (var o in AllowedOrigins)
             if (!Uri.TryCreate(o, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps || u.AbsolutePath != "/")
