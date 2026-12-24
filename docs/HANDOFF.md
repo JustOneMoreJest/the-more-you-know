@@ -57,25 +57,19 @@ Steps for Codex (no admin needed):
 
 ## Results from Codex
 
-Branch: `audio-spike-results`. The handoff and the spike's temporary test page changed. The test page change was retained at the owner's request so future spike runs request a playback audio session in iOS Safari.
+Branch: `nexus-audio-companion-results`. Only the handoff document changed for these results.
 
-NuGet restore completed for NAudio 2.2.1 and Concentus 2.2.3. The spike ran on Windows as a regular user. No firewall changes or Administrator access were used.
+The test project was restored from the local package cache. NuGet's vulnerability metadata service was unreachable, producing NU1900 warnings. The Windows test run passed all 81 tests, with zero failures.
 
 | Check | Result |
 |---|---|
-| Devices | One active default output, Headphones (High Definition Audio Device), unmuted at 100%. One active default microphone, Microphone (High Definition Audio Device). |
-| WASAPI capture while muted | Default output peaks were 0.462 while unmuted, 0.439 while muted, and 0.639 after restore. Result: GOOD. The tool reported “Speakers muted now: False”. |
-| iPhone Opus playback | Without a playback audio session, Safari decoded about 130 kbps with zero underruns and zero errors, but the owner heard nothing while Silent Mode was on. |
-| Silent Mode fix | The test page now sets `navigator.audioSession.type = 'playback'` before creating AudioContext when the API exists. The owner heard the 440 Hz test tone with Silent Mode on, then said the real PC stream was “straight up perfect”. |
-| Phone-only mode | Owner reported audio worked with the PC output muted. After normal disconnect, PC audio returned. |
-| Abrupt stop recovery | Codex force-stopped the exact phone-only spike process while connected. The restore marker appeared. On restart, the console printed “Restored the PC speakers”. The owner confirmed PC audio returned. |
-| iPhone lock | Owner confirmed audio kept playing while the phone was locked for 10 seconds. |
+| Companion defaults | Started normally and printed “audio on (128 kbps)”. No settings were changed. |
+| Existing phone page | Owner confirmed video, mouse and keyboard all worked as usual on the v24 page. |
+| Real audio command protocol | Not tested. A local test script would need the phone's pairing secret to authenticate. The companion stores only its hash, and the secret remains on the phone. No secret was requested or exposed. The handoff says to stop here if script authentication is awkward. |
+| `pc:false`, audio frames and recovery | Not tested because the authenticated protocol test could not safely proceed. |
+| `AllowAudio: false` | Not changed. The handoff asks for owner approval before this configuration change. |
 
-The PC sent approximately 129 kbps during the real stream. The corrected real-stream client counters, a precise latency measurement, and a 64 kbps comparison were not provided or run. The optional Accessibility pointer test is unrelated and was not performed.
-
-The Audio Session API is feature-detected. The tested page setting is for the throwaway spike only. The permanent Nexus page and companion were not changed for audio. The setting may cause the browser audio session to interrupt or take priority over other phone audio.
-
-After the tests, the audio server stopped, the temporary test page edit was confirmed against the spike branch, and no port 8444 listener or spike process remained. The speaker restore marker was absent. Test URLs and tokens were not added to the repository.
+The companion was stopped. No code, audio settings, firewall rules or pairing records were changed during this task. The remaining real Windows audio behavior inside the permanent companion requires a phone page that can send the audio protocol.
 ## Questions for the owner
 
 _(empty)_
